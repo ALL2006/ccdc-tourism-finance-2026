@@ -1,0 +1,10 @@
+﻿table_name,description,record_count
+companies,公司信息,8
+financial_data,财务数据,766
+quarterly_data,季度数据,766
+stock_prices,股票行情,11640
+balance_sheet,资产负债表,759
+income_statement,利润表,766
+cash_flow_statement,现金流量表,722
+financial_indicators,财务指标,766
+dividend_history,分红历史,18

@@ -1,0 +1,208 @@
+{
+  "source": "深圳交易所",
+  "url": "https://www.szse.cn/disclosure/listed/fixed/index.html",
+  "scrape_time": "2026-02-02 14:34:13",
+  "page_title": "",
+  "data_links": [
+    {
+      "title": "信息披露",
+      "url": "https://www.szse.cn../../"
+    },
+    {
+      "title": "上市公司信息",
+      "url": "https://www.szse.cn../"
+    },
+    {
+      "title": "定期报告",
+      "url": "https://www.szse.cn./"
+    },
+    {
+      "title": "交易备忘",
+      "url": "https://www.szse.cn../../../disclosure/memo/index.html"
+    },
+    {
+      "title": "通知公告",
+      "url": "https://www.szse.cn../../../disclosure/notice/general/index.html"
+    },
+    {
+      "title": "停复牌",
+      "url": "https://www.szse.cn../../../disclosure/notice/temp/index.html"
+    },
+    {
+      "title": "上市公司",
+      "url": "https://www.szse.cn../../../disclosure/notice/company/index.html"
+    },
+    {
+      "title": "固收产品",
+      "url": "https://www.szse.cn../../../disclosure/notice/bond/index.html"
+    },
+    {
+      "title": "基金",
+      "url": "https://www.szse.cn../../../disclosure/notice/fund/index.html"
+    },
+    {
+      "title": "竞价交易公开信息",
+      "url": "https://www.szse.cn../../../disclosure/deal/public/index.html"
+    },
+    {
+      "title": "权益类证券大宗交易",
+      "url": "https://www.szse.cn../../../disclosure/deal/block/equity/index.html"
+    },
+    {
+      "title": "不动产基金大宗交易",
+      "url": "https://www.szse.cn../../../disclosure/deal/block/reits/index.html"
+    },
+    {
+      "title": "不动产基金大宗交易（实时）",
+      "url": "https://www.szse.cn../../../disclosure/deal/block/reitsReal/index.html"
+    },
+    {
+      "title": "不动产基金询价交易（逐笔）",
+      "url": "https://www.szse.cn../../../disclosure/deal/inquiry/reitsReal/index.html"
+    },
+    {
+      "title": "不动产基金询价交易",
+      "url": "https://www.szse.cn../../../disclosure/deal/inquiry/reits/index.html"
+    },
+    {
+      "title": "匹配成交交易公开信息",
+      "url": "https://www.szse.cn../../../disclosure/deal/conv/nd/mb/index.html"
+    },
+    {
+      "title": "协商成交及盘后定价成交交易信息",
+      "url": "https://www.szse.cn../../../disclosure/deal/conv/nd/nbap/index.html"
+    },
+    {
+      "title": "协商成交申报信息",
+      "url": "https://www.szse.cn../../../disclosure/deal/conv/nd/nbd/index.html"
+    },
+    {
+      "title": "上市公司向特定对象发行的可转债信息",
+      "url": "https://www.szse.cn../../../disclosure/deal/conv/dx/index.html"
+    },
+    {
+      "title": "权证持有人信息",
+      "url": "https://www.szse.cn../../../disclosure/deal/holder/index.html"
+    },
+    {
+      "title": "境外投资者持股信息",
+      "url": "https://www.szse.cn../../../disclosure/deal/qfii/index.html"
+    },
+    {
+      "title": "要约收购",
+      "url": "https://www.szse.cn../../../disclosure/deal/offer/index.html"
+    },
+    {
+      "title": "非流通股转让",
+      "url": "https://www.szse.cn../../../disclosure/deal/transfer/index.html"
+    },
+    {
+      "title": "优先股信息",
+      "url": "https://www.szse.cn../../../disclosure/deal/prefer/index.html"
+    },
+    {
+      "title": "业务公告",
+      "url": "https://www.szse.cn../../../disclosure/margin/business/index.html"
+    },
+    {
+      "title": "标的证券信息",
+      "url": "https://www.szse.cn../../../disclosure/margin/object/index.html"
+    },
+    {
+      "title": "可充抵保证金证券",
+      "url": "https://www.szse.cn../../../disclosure/margin/securites/index.html"
+    },
+    {
+      "title": "融资融券交易",
+      "url": "https://www.szse.cn../../../disclosure/margin/margin/index.html"
+    },
+    {
+      "title": "单一股票担保物比例",
+      "url": "https://www.szse.cn../../../disclosure/margin/ratio/index.html"
+    },
+    {
+      "title": "证券出借",
+      "url": "https://www.szse.cn../../../disclosure/margin/lended/index.html"
+    },
+    {
+      "title": "战略配售股份信息",
+      "url": "https://www.szse.cn../../../disclosure/margin/restrict/index.html"
+    },
+    {
+      "title": "监管动态",
+      "url": "https://www.szse.cn../../../disclosure/supervision/dynamic/index.html"
+    },
+    {
+      "title": "监管措施",
+      "url": "https://www.szse.cn../../../disclosure/supervision/measure/measure/index.html"
+    },
+    {
+      "title": "纪律处分",
+      "url": "https://www.szse.cn../../../disclosure/supervision/measure/pushish/index.html"
+    },
+    {
+      "title": "复核决定",
+      "url": "https://www.szse.cn../../../disclosure/supervision/measure/decision/index.html"
+    },
+    {
+      "title": "限制交易与纪律处分",
+      "url": "https://www.szse.cn../../../disclosure/supervision/transaction/restrict/index.html"
+    },
+    {
+      "title": "监管案例",
+      "url": "https://www.szse.cn../../../disclosure/supervision/transaction/case/index.html"
+    },
+    {
+      "title": "会员及其他交易参与人监管",
+      "url": "https://www.szse.cn../../../disclosure/supervision/members/index.html"
+    },
+    {
+      "title": "中介机构监管",
+      "url": "https://www.szse.cn../../../disclosure/supervision/supervise/index.html"
+    },
+    {
+      "title": "发行承销监管",
+      "url": "https://www.szse.cn../../../disclosure/supervision/issue/index.html"
+    },
+    {
+      "title": "问询函件",
+      "url": "https://www.szse.cn../../../disclosure/supervision/inquire/index.html"
+    },
+    {
+      "title": "业务办理进度",
+      "url": "https://www.szse.cn../../../disclosure/supervision/progress/index.html"
+    },
+    {
+      "title": "信息披露考评",
+      "url": "https://www.szse.cn../../../disclosure/supervision/check/index.html"
+    },
+    {
+      "title": "承诺事项及履行情况",
+      "url": "https://www.szse.cn../../../disclosure/supervision/promise/index.html"
+    },
+    {
+      "title": "董监高人员股份变动",
+      "url": "https://www.szse.cn../../../disclosure/supervision/change/index.html"
+    },
+    {
+      "title": "重新上市申请审核进度",
+      "url": "https://www.szse.cn../../../disclosure/supervision/remarket/index.html"
+    },
+    {
+      "title": "上市公司公告",
+      "url": "https://www.szse.cn../../../disclosure/listed/notice/index.html"
+    },
+    {
+      "title": "质量回报双提升",
+      "url": "https://www.szse.cn../../../disclosure/listed/quality/index.html"
+    },
+    {
+      "title": "定期报告",
+      "url": "https://www.szse.cn../../../disclosure/listed/fixed/index.html"
+    },
+    {
+      "title": "当日公告摘要",
+      "url": "https://www.szse.cn../../../disclosure/listed/summary/index.html"
+    }
+  ]
+}

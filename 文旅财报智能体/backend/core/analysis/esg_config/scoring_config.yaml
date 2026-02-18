@@ -1,0 +1,317 @@
+# ESG评分标准配置文件
+# 文旅行业ESG评分标准 v1.0
+# 更新日期：2026-02-14
+
+# 评分模型定义
+scoring_models:
+  # 文旅行业标准评分模型
+  tourism_standard:
+    name: "文旅行业ESG评分标准"
+    version: "1.0"
+    description: "针对文旅企业定制的ESG评分标准，强调环境责任和社会价值"
+    author: "中国大学生计算机设计大赛"
+
+    # 三维度权重分配
+    weights:
+      environmental: 0.35    # 环境维度权重35%
+      social: 0.35           # 社会维度权重35%
+      governance: 0.30        # 治理维度权重30%
+
+    # 等级划分标准
+    rating_thresholds:
+      AAA: 80    # AAA级：80分以上，优秀
+      AA: 60     # AA级：60-79分，良好
+      A: 40      # A级：40-59分，一般
+      BBB: 20    # BBB级：20-39分，较弱
+      BB: 0      # BB级：0-19分，差
+
+    # 环境维度评分细则
+    environmental:
+      # 碳排放评分（20分）
+      carbon_emissions:
+        weight: 20
+        scoring_rules:
+          - max: 0
+            score: 20
+            description: "零碳排放或未披露"
+          - max: 1000
+            score: 15
+            description: "碳排放低于1000吨"
+          - max: 5000
+            score: 10
+            description: "碳排放低于5000吨"
+          - max: null
+            score: 5
+            description: "碳排放高于5000吨"
+
+      # 环保投资评分（25分）
+      environmental_investment:
+        weight: 25
+        scoring_rules:
+          - min: 1000
+            score: 25
+            description: "环保投资≥1000万元"
+          - min: 500
+            score: 20
+            description: "环保投资≥500万元"
+          - min: 100
+            score: 15
+            description: "环保投资≥100万元"
+          - min: 1
+            score: 10
+            description: "环保投资>0万元"
+          - min: 0
+            max: 0
+            score: 0
+            description: "无环保投资"
+
+      # 环保处罚评分（20分）-惩罚项
+      penalty_count:
+        weight: 20
+        scoring_rules:
+          - max: 0
+            score: 20
+            description: "无环保处罚"
+          - per_penalty: -10
+            min_score: 0
+            description: "每次处罚扣10分，最低0分"
+
+      # 绿色专利评分（20分）
+      green_patents:
+        weight: 20
+        scoring_rules:
+          - per_patent: 2
+            max_score: 20
+            description: "每项绿色专利得2分，最高20分"
+
+      # 可再生能源占比评分（15分）
+      renewable_energy_ratio:
+        weight: 15
+        scoring_rules:
+          - ratio: 1
+            score_per_ratio: 0.15
+            max_score: 15
+            description: "每1%可再生能源占比得0.15分，最高15分"
+
+      # 文旅特色：景区保护评分（新增）
+      scenic_protection:
+        weight: 10
+        enabled: true
+        scoring_rules:
+          - level: "5A景区"
+            score: 10
+            description: "拥有5A级景区"
+          - level: "4A景区"
+            score: 8
+            description: "拥有4A级景区"
+          - level: "3A及以下"
+            score: 5
+            description: "拥有3A级及以下景区"
+          - level: "无景区"
+            score: 0
+            description: "无景区资产"
+
+    # 社会维度评分细则
+    social:
+      # 社保缴纳率评分（25分）
+      social_security_ratio:
+        weight: 25
+        scoring_rules:
+          - ratio: 1
+            score_per_ratio: 0.25
+            max_score: 25
+            description: "每1%社保缴纳率得0.25分，最高25分"
+
+      # 员工培训时长评分（20分）
+      employee_training_hours:
+        weight: 20
+        scoring_rules:
+          - min: 40
+            score: 20
+            description: "培训时长≥40小时/年"
+          - min: 20
+            score: 15
+            description: "培训时长≥20小时/年"
+          - min: 10
+            score: 10
+            description: "培训时长≥10小时/年"
+          - min: 0
+            max: 10
+            score: 5
+            description: "培训时长<10小时/年"
+
+      # 性别多样性评分（20分）
+      gender_diversity:
+        weight: 20
+        scoring_rules:
+          - ratio: 1
+            score_per_ratio: 0.2
+            max_score: 20
+            description: "每1%性别多样性得0.2分，最高20分"
+
+      # 社区投资评分（20分）
+      community_investment:
+        weight: 20
+        scoring_rules:
+          - min: 500
+            score: 20
+            description: "社区投资≥500万元"
+          - min: 100
+            score: 15
+            description: "社区投资≥100万元"
+          - min: 1
+            score: 10
+            description: "社区投资>0万元"
+          - min: 0
+            max: 0
+            score: 0
+            description: "无社区投资"
+
+      # 客户满意度评分（15分）
+      customer_satisfaction:
+        weight: 15
+        scoring_rules:
+          - score: 1
+            score_per_score: 0.15
+            max_score: 15
+            description: "每1分客户满意度得0.15分，最高15分"
+
+      # 文旅特色：游客安全评分（新增）
+      tourist_safety:
+        weight: 10
+        enabled: true
+        scoring_rules:
+          - incidents: 0
+            score: 10
+            description: "无安全事故"
+          - incidents: 1
+            score: 5
+            description: "1起轻微安全事故"
+          - incidents: 2
+            score: 0
+            description: "2起及以上安全事故"
+
+    # 治理维度评分细则
+    governance:
+      # 独立董事占比评分（30分）
+      independent_directors_ratio:
+        weight: 30
+        scoring_rules:
+          - min_ratio: 40
+            score: 30
+            description: "独立董事占比≥40%"
+          - min_ratio: 33
+            score: 25
+            description: "独立董事占比≥33%"
+          - min_ratio: 25
+            score: 20
+            description: "独立董事占比≥25%"
+          - min_ratio: 0
+            max_ratio: 25
+            score: 10
+            description: "独立董事占比<25%"
+
+      # 董事会规模评分（20分）-适中为好
+      board_size:
+        weight: 20
+        scoring_rules:
+          - min: 7
+            max: 11
+            score: 20
+            description: "董事会规模7-11人（适中）"
+          - range: [5, 6, 12, 13]
+            score: 15
+            description: "董事会规模5-6人或12-13人（较适中）"
+          - default:
+            score: 10
+            description: "董事会规模其他情况"
+
+      # 关联交易评分（20分）-惩罚项
+      related_transactions:
+        weight: 20
+        scoring_rules:
+          - max: 0
+            score: 20
+            description: "无关联交易"
+          - max: 100
+            score: 15
+            description: "关联交易<100万元"
+          - max: 500
+            score: 10
+            description: "关联交易<500万元"
+          - default:
+            score: 5
+            description: "关联交易≥500万元"
+
+      # 审计意见评分（20分）
+      audit_opinion:
+        weight: 20
+        scoring_rules:
+          - contains: "标准无保留"
+            score: 20
+            description: "标准无保留意见"
+          - contains: "无保留"
+            score: 15
+            description: "无保留意见"
+          - contains: "保留"
+            score: 5
+            description: "保留意见"
+          - default:
+            score: 0
+            description: "其他意见"
+
+      # 高管离职率评分（10分）-越低越好
+      executive_turnover:
+        weight: 10
+        scoring_rules:
+          - max: 5
+            score: 10
+            description: "高管离职率≤5%"
+          - max: 10
+            score: 7
+            description: "高管离职率≤10%"
+          - max: 20
+            score: 5
+            description: "高管离职率≤20%"
+          - default:
+            score: 0
+            description: "高管离职率>20%"
+
+# 数据源配置
+data_sources:
+  environmental:
+    - name: "生态环境部"
+      url: "https://www.mee.gov.cn"
+      data_types: ["环保处罚", "碳排放"]
+    - name: "企业CSR报告"
+      url: "http://www.cninfo.com.cn"
+      data_types: ["环保投资", "绿色专利"]
+
+  social:
+    - name: "人社部"
+      url: "http://www.mohrss.gov.cn"
+      data_types: ["社保缴纳"]
+    - name: "企业年报"
+      url: "http://www.cninfo.com.cn"
+      data_types: ["员工培训", "性别多样性"]
+
+  governance:
+    - name: "交易所公告"
+      url: "http://www.sse.com.cn"
+      data_types: ["董监高信息", "审计意见"]
+    - name: "东方财富"
+      url: "http://data.eastmoney.com"
+      data_types: ["关联交易"]
+
+# 评分模型版本管理
+version_info:
+  current_version: "1.0"
+  release_date: "2026-02-14"
+  changelog:
+    - version: "1.0"
+      date: "2026-02-14"
+      changes:
+        - 初始版本
+        - 实现文旅行业ESG评分标准
+        - 添加文旅特色指标（景区保护、游客安全）
+        - 配置化评分规则和权重

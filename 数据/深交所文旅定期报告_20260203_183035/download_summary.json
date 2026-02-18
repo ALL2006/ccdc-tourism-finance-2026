@@ -1,0 +1,103 @@
+{
+  "timestamp": "20260203_183035",
+  "total_downloaded": 11,
+  "total_failed": 0,
+  "details": [
+    {
+      "code": "000069",
+      "name": "华侨城A",
+      "downloaded": 0,
+      "failed": 0
+    },
+    {
+      "code": "000333",
+      "name": "美的集团",
+      "downloaded": 2,
+      "failed": 0
+    },
+    {
+      "code": "000430",
+      "name": "张家界",
+      "downloaded": 0,
+      "failed": 0
+    },
+    {
+      "code": "000558",
+      "name": "天府文旅",
+      "downloaded": 1,
+      "failed": 0
+    },
+    {
+      "code": "000610",
+      "name": "西安旅游",
+      "downloaded": 0,
+      "failed": 0
+    },
+    {
+      "code": "000620",
+      "name": "新华联",
+      "downloaded": 2,
+      "failed": 0
+    },
+    {
+      "code": "000721",
+      "name": "西安饮食",
+      "downloaded": 1,
+      "failed": 0
+    },
+    {
+      "code": "000796",
+      "name": "凯撒旅业",
+      "downloaded": 0,
+      "failed": 0
+    },
+    {
+      "code": "000802",
+      "name": "北京文化",
+      "downloaded": 1,
+      "failed": 0
+    },
+    {
+      "code": "000888",
+      "name": "峨眉山A",
+      "downloaded": 1,
+      "failed": 0
+    },
+    {
+      "code": "000978",
+      "name": "桂林旅游",
+      "downloaded": 0,
+      "failed": 0
+    },
+    {
+      "code": "002033",
+      "name": "丽江股份",
+      "downloaded": 1,
+      "failed": 0
+    },
+    {
+      "code": "002059",
+      "name": "云南旅游",
+      "downloaded": 1,
+      "failed": 0
+    },
+    {
+      "code": "002159",
+      "name": "三特索道",
+      "downloaded": 1,
+      "failed": 0
+    },
+    {
+      "code": "002558",
+      "name": "三峡旅游",
+      "downloaded": 0,
+      "failed": 0
+    },
+    {
+      "code": "002707",
+      "name": "众信旅游",
+      "downloaded": 0,
+      "failed": 0
+    }
+  ]
+}

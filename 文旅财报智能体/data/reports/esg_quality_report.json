@@ -1,0 +1,31 @@
+{
+  "report_time": "2026-02-14 18:03:04",
+  "overall_quality": {
+    "check_time": "2026-02-14 18:03:04",
+    "stock_code": "ALL",
+    "year": "ALL",
+    "checks": {
+      "completeness": {
+        "completeness_ratio": 0,
+        "missing_fields": [],
+        "status": "no_data"
+      },
+      "consistency": {
+        "issues_found": 0,
+        "issues": [],
+        "status": "pass"
+      },
+      "outliers": {
+        "outliers_count": 0,
+        "outliers": [],
+        "status": "pass"
+      },
+      "freshness": {
+        "days_since_update": null,
+        "status": "no_data"
+      }
+    },
+    "quality_score": 100
+  },
+  "companies": {}
+}

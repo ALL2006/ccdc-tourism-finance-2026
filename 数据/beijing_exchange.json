@@ -1,0 +1,196 @@
+{
+  "source": "北京交易所",
+  "url": "https://www.bse.cn/disclosure/announcement.html",
+  "scrape_time": "2026-02-02 14:34:18",
+  "page_title": "上市公司公告 - 北京证券交易所",
+  "data_links": [
+    {
+      "title": "首页",
+      "url": "https://www.bse.cn/index.html"
+    },
+    {
+      "title": "信息披露",
+      "url": "https://www.bse.cn/disclosure/tradingtips.html"
+    },
+    {
+      "title": "上市公司信息",
+      "url": "https://www.bse.cn/disclosure/announcement.html"
+    },
+    {
+      "title": "信息披露",
+      "url": "https://www.bse.cn/disclosure/tradingtips.html"
+    },
+    {
+      "title": "交易提示",
+      "url": "https://www.bse.cn/disclosure/tradingtips.html"
+    },
+    {
+      "title": "市场日历",
+      "url": "https://www.bse.cn/disclosure/tradingtips.html"
+    },
+    {
+      "title": "休市安排",
+      "url": "https://www.bse.cn/disclosure/Rest_arrangement.html"
+    },
+    {
+      "title": "北交所公告",
+      "url": "https://www.bse.cn/disclosure/vocational.html"
+    },
+    {
+      "title": "上市公司信息",
+      "url": "https://www.bse.cn/disclosure/announcement.html"
+    },
+    {
+      "title": "上市公司公告",
+      "url": "https://www.bse.cn/disclosure/announcement.html"
+    },
+    {
+      "title": "定期报告预约情况",
+      "url": "https://www.bse.cn/disclosure/appointment_disclosure.html"
+    },
+    {
+      "title": "业绩说明会",
+      "url": "https://www.bse.cn/disclosure/corp_performance.html"
+    },
+    {
+      "title": "债券信息",
+      "url": "https://www.bse.cn/disclosure/gzzqnotice.html"
+    },
+    {
+      "title": "国债",
+      "url": "https://www.bse.cn/disclosure/gzzqnotice.html"
+    },
+    {
+      "title": "地方政府债券",
+      "url": "https://www.bse.cn/disclosure/dfzqnotice.html"
+    },
+    {
+      "title": "公司债券",
+      "url": "https://www.bse.cn/disclosure/xyznotice.html"
+    },
+    {
+      "title": "债券交易参与人",
+      "url": "https://www.bse.cn/disclosure/xyz_bondmbrinfo.html"
+    },
+    {
+      "title": "交易信息",
+      "url": "https://www.bse.cn/disclosure/tradepublic.html"
+    },
+    {
+      "title": "交易公开信息",
+      "url": "https://www.bse.cn/disclosure/tradepublic.html"
+    },
+    {
+      "title": "大宗交易公开信息",
+      "url": "https://www.bse.cn/disclosure/agreement_transfer.html"
+    },
+    {
+      "title": "协议转让公开信息",
+      "url": "https://www.bse.cn/disclosure/specific_items_transfer.html"
+    },
+    {
+      "title": "可转债交易公开信息",
+      "url": "https://www.bse.cn/disclosure/convertible_bond_tradeinfo.html"
+    },
+    {
+      "title": "QFII/RQFII持股公开信息",
+      "url": "https://www.bse.cn/disclosure/qfii.html"
+    },
+    {
+      "title": "要约收购/回购",
+      "url": "https://www.bse.cn/disclosure/tender_offer.html"
+    },
+    {
+      "title": "监管信息",
+      "url": "https://www.bse.cn/disclosure/supervise_dynamic.html"
+    },
+    {
+      "title": "监管动态",
+      "url": "https://www.bse.cn/disclosure/supervise_dynamic.html"
+    },
+    {
+      "title": "问询函",
+      "url": "https://www.bse.cn/disclosure/enquiry_letter.html"
+    },
+    {
+      "title": "自律监管措施",
+      "url": "https://www.bse.cn/disclosure/supervise.html"
+    },
+    {
+      "title": "纪律处分",
+      "url": "https://www.bse.cn/disclosure/disciplinary_aciton.html"
+    },
+    {
+      "title": "立案及处罚情况",
+      "url": "https://www.bse.cn/disclosure/register.html"
+    },
+    {
+      "title": "交易监管",
+      "url": "https://www.bse.cn/disclosure/trade_supervise.html"
+    },
+    {
+      "title": "会员及其他交易参与人监管",
+      "url": "https://www.bse.cn/disclosure/securities_trader_supervise.html"
+    },
+    {
+      "title": "中介机构监管",
+      "url": "https://www.bse.cn/disclosure/intermediary_organ.html"
+    },
+    {
+      "title": "复核",
+      "url": "https://www.bse.cn/disclosure/reviewapplication.html"
+    },
+    {
+      "title": "承诺事项及履行情况",
+      "url": "https://www.bse.cn/disclosure/commitments.html"
+    },
+    {
+      "title": "董监高及相关人员持股变动",
+      "url": "https://www.bse.cn/disclosure/djg_sharehold_change.html"
+    },
+    {
+      "title": "融资融券信息",
+      "url": "https://www.bse.cn/disclosure/rzrq_disclosure.html"
+    },
+    {
+      "title": "业务公告",
+      "url": "https://www.bse.cn/disclosure/rzrq_disclosure.html"
+    },
+    {
+      "title": "标的股票信息",
+      "url": "https://www.bse.cn/disclosure/rzrq_bdzq_list.html"
+    },
+    {
+      "title": "可充抵保证金证券",
+      "url": "https://www.bse.cn/disclosure/rzrq_kcdbzjzq_list.html"
+    },
+    {
+      "title": "融资融券交易信息",
+      "url": "https://www.bse.cn/disclosure/rzrq_trans_list.html"
+    },
+    {
+      "title": "单一股票担保物比例信息",
+      "url": "https://www.bse.cn/disclosure/rzrq_dygpdbwbl.html"
+    },
+    {
+      "title": "机构列表",
+      "url": "https://www.bse.cn/disclosure/rzrq_broker_list.html"
+    },
+    {
+      "title": "做市业务",
+      "url": "https://www.bse.cn/disclosure/maker_disclosure.html"
+    },
+    {
+      "title": "做市业务公告",
+      "url": "https://www.bse.cn/disclosure/maker_disclosure.html"
+    },
+    {
+      "title": "做市商",
+      "url": "https://www.bse.cn/disclosure/maker_list.html"
+    },
+    {
+      "title": "做市业务开展情况",
+      "url": "https://www.bse.cn/nq/listedMakerInfo.html"
+    }
+  ]
+}

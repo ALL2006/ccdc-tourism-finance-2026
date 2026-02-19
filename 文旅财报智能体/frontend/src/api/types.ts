@@ -23,6 +23,14 @@ export interface CompanyInfo {
   stock_code: string
   company_name: string
   company_type: CompanyType
+  company_name_full?: string   // 公司全称
+  listing_date?: string        // 上市日期
+  established_date?: string    // 成立日期
+  cultural_features?: string[] // 文化特色标签
+  business_scope?: string      // 主营业务
+  industry_tag?: string        // 行业标签
+  company_highlight?: string   // 公司亮点
+  service_areas?: string[]     // 服务领域
 }
 
 // 盈利能力
@@ -46,13 +54,44 @@ export interface Solvency {
   current_ratio: number // 流动比率
 }
 
+// 计算项详情
+export interface CalculationItem {
+  name: string          // 指标名称
+  actual: number        // 实际值
+  benchmark: number     // 基准值
+  score: number         // 得分
+  max_score: number     // 满分
+  formula?: string      // 计算公式说明
+}
+
+// 维度计算详情
+export interface DimensionBreakdown {
+  total_score: number   // 该维度总分
+  max_score: number     // 该维度满分
+  items: CalculationItem[]
+}
+
+// 数据来源信息
+export interface DataSourceInfo {
+  current_period: string  // 当前期次 (如 "2024-Q4")
+  previous_period: string // 对比期次
+  report_date: string    // 报告日期
+}
+
 // 财务分析数据
 export interface FinancialData {
   health_score: number  // 健康度评分 (0-100)
-  health_level: string  // 健康等级 ("优秀"/"良好"/"一般"/"较差")
+  health_level: string  // 健康等级 ("优秀"/"良好"/"中等"/"一般"/"较差"/"很差")
   profitability: Profitability
   growth: Growth
   solvency: Solvency
+  calculation_breakdown?: {
+    profitability: DimensionBreakdown
+    solvency: DimensionBreakdown
+    growth: DimensionBreakdown
+    efficiency: DimensionBreakdown
+  }
+  data_source?: DataSourceInfo
 }
 
 // 风险项
@@ -363,4 +402,18 @@ export const ESG_RATING_COLORS: Record<ESGRating, string> = {
   A: '#E6A23C',
   BBB: '#F56C6C',
   BB: '#909399'
+}
+
+// ============================================
+// 历史趋势相关类型
+// ============================================
+
+// 历史趋势数据
+export interface HistoryTrendData {
+  periods: string[]       // 时间期次（1993-2025）
+  revenue: number[]       // 营收趋势
+  net_profit: number[]    // 净利润趋势
+  roe: number[]           // ROE趋势
+  roa: number[]           // ROA趋势
+  health_scores: number[] // 健康度评分历史
 }

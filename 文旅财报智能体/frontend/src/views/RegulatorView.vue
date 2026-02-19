@@ -21,8 +21,7 @@ import {
 } from 'element-plus'
 import {
   Warning,
-  TrendChartsUp,
-  TrendChartsDown,
+  TrendCharts,
   DocumentChecked,
   Monitor
 } from '@element-plus/icons-vue'
@@ -159,7 +158,8 @@ const heatmapOption = computed(() => ({
   tooltip: {
     position: 'top',
     formatter: (params: any) => {
-      return `${params.name}<br/>风险指数: ${params.value.toFixed(1)}`
+      const value = typeof params.value === 'number' ? params.value : 0
+      return `${params.name}<br/>风险指数: ${value.toFixed(1)}`
     }
   },
   grid: {
@@ -407,7 +407,7 @@ onMounted(() => {
         <el-tab-pane name="monitoring">
           <template #label>
             <span class="tab-label">
-              <el-icon><TrendChartsUp /></el-icon>
+              <el-icon><TrendCharts /></el-icon>
               企业监控
             </span>
           </template>

@@ -188,8 +188,68 @@ html, body, #app {
   }
 }
 
+// 波浪入场动画
+@keyframes waveIn {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// 呼吸光晕动画
+@keyframes softGlow {
+  0%, 100% {
+    box-shadow: 0 4px 12px rgba(82, 196, 26, 0.15);
+  }
+  50% {
+    box-shadow: 0 4px 16px rgba(82, 196, 26, 0.25);
+  }
+}
+
+// 脉冲动画
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+// 渐入动画
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .fade-in {
   animation: fadeIn 0.3s ease;
+}
+
+.wave-in {
+  animation: waveIn 0.5s ease-out backwards;
+}
+
+.soft-glow {
+  animation: softGlow 3s ease-in-out infinite;
+}
+
+.pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.slide-in-up {
+  animation: slideInUp 0.4s ease-out;
 }
 
 // Element Plus 样式覆盖

@@ -6,7 +6,8 @@ import type {
   FinancialData,
   RiskData,
   TourismData,
-  ComparisonResponse
+  ComparisonResponse,
+  HistoryTrendData
 } from './types'
 
 /**
@@ -46,6 +47,31 @@ export const analysisApi = {
    */
   async compareCompanies(params: StockCodesRequest): Promise<ComparisonResponse> {
     return apiClient.post('/analysis/compare', params)
+  },
+
+  /**
+   * 获取历史趋势数据（32年数据：1993-2025）
+   */
+  async getHistoryTrend(params: StockCodeRequest): Promise<HistoryTrendData> {
+    return apiClient.post('/analysis/history', params)
+  },
+
+  /**
+   * 获取对比数据（不含AI分析）
+   */
+  async getComparisonData(params: StockCodesRequest): Promise<any> {
+    return apiClient.post('/comparison/data', params)
+  },
+
+  /**
+   * 获取AI对比分析
+   */
+  async getAIAnalysis(params: {
+    stock_codes: string[]
+    template: string
+    include_ai_analysis?: boolean
+  }): Promise<any> {
+    return apiClient.post('/comparison/ai-analysis', params)
   }
 }
 

@@ -224,10 +224,10 @@ class FinanceRepository:
                     fd.report_type,
                     fd.total_assets,
                     fd.total_liabilities,
-                    COALESCE(fd.equity, bs.total_owner_equities) as equity,
+                    COALESCE(fd.owner_equities, bs.total_owner_equities) as equity,
                     fd.revenue,
                     fd.net_profit,
-                    fd.operating_cash_flow,
+                    cf.net_cash_from_operating as operating_cash_flow,
                     -- 优先使用 financial_indicators 表的指标数据
                     COALESCE(fi.roe, fd.roe, 0) as roe,
                     COALESCE(fi.roa, fd.roa, 0) as roa,
@@ -252,6 +252,9 @@ class FinanceRepository:
                 LEFT JOIN balance_sheet bs
                     ON fd.stock_code = bs.stock_code
                     AND fd.report_date = bs.report_date
+                LEFT JOIN cash_flow_statement cf
+                    ON fd.stock_code = cf.stock_code
+                    AND fd.report_date = cf.report_date
                 WHERE fd.stock_code = ?
             """
             params = [stock_code]
@@ -263,7 +266,17 @@ class FinanceRepository:
                 query += " AND fd.report_date <= ?"
                 params.append(end_date)
 
-            query += " ORDER BY fd.report_date DESC"
+            # 优先返回有完整财务数据的记录（report_type='Q'或'annual'）
+            # 因为'quarter'类型的记录缺少total_assets、total_liabilities等关键字段
+            query += """
+                ORDER BY
+                    CASE fd.report_type
+                        WHEN 'Q' THEN 1      -- 优先：完整季度数据
+                        WHEN 'annual' THEN 2 -- 其次：年报数据
+                        ELSE 3               -- 最后：简化季度数据
+                    END ASC,
+                    fd.report_date DESC
+            """
 
             cursor.execute(query, params)
             rows = cursor.fetchall()

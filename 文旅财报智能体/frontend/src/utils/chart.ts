@@ -6,6 +6,14 @@ import type { EChartsOption } from 'echarts'
 
 /**
  * 健康度仪表盘配置
+ *
+ * 健康等级定义（与后端保持一致）：
+ * - 优秀：≥90分 (绿色)
+ * - 良好：75-90分 (蓝色)
+ * - 中等：60-75分 (青色)
+ * - 一般：45-60分 (橙色)
+ * - 较差：30-45分 (红色)
+ * - 很差：<30分 (深红色)
  */
 export function getHealthGaugeOption(score: number, level: string): EChartsOption {
   return {
@@ -18,15 +26,17 @@ export function getHealthGaugeOption(score: number, level: string): EChartsOptio
         max: 100,
         radius: '80%',
         center: ['50%', '60%'],
-        splitNumber: 5,
+        splitNumber: 10,
         axisLine: {
           lineStyle: {
             width: 20,
             color: [
-              [0.4, '#f5222d'],    // 0-40 红色
-              [0.6, '#faad14'],    // 40-60 橙色
-              [0.8, '#1890ff'],    // 60-80 蓝色
-              [1, '#52c41a']       // 80-100 绿色
+              [0.30, '#8b0000'],   // 0-30 很差 (深红色)
+              [0.45, '#f5222d'],   // 30-45 较差 (红色)
+              [0.60, '#faad14'],   // 45-60 一般 (橙色)
+              [0.75, '#13c2c2'],   // 60-75 中等 (青色)
+              [0.90, '#1890ff'],   // 75-90 良好 (蓝色)
+              [1.00, '#52c41a']    // 90-100 优秀 (绿色)
             ]
           }
         },
@@ -36,33 +46,36 @@ export function getHealthGaugeOption(score: number, level: string): EChartsOptio
           width: 20,
           offsetCenter: [0, '-60%'],
           itemStyle: {
-            color: 'auto'
+            color: 'inherit'
           }
         },
         axisTick: {
           length: 12,
           lineStyle: {
-            color: 'auto',
+            color: 'inherit',
             width: 2
           }
         },
         splitLine: {
           length: 20,
           lineStyle: {
-            color: 'auto',
+            color: 'inherit',
             width: 5
           }
         },
         axisLabel: {
           color: '#464646',
-          fontSize: 14,
-          distance: -60,
+          fontSize: 12,
+          distance: -50,
           formatter: function (value: number) {
+            // 显示6个等级的关键刻度
             if (value === 0) return '0'
-            if (value === 20) return '40'
-            if (value === 40) return '60'
-            if (value === 60) return '80'
-            if (value === 80) return '100'
+            if (value === 15) return '30'
+            if (value === 30) return '45'
+            if (value === 45) return '60'
+            if (value === 60) return '75'
+            if (value === 75) return '90'
+            if (value === 90) return '100'
             return ''
           }
         },
@@ -79,7 +92,7 @@ export function getHealthGaugeOption(score: number, level: string): EChartsOptio
           formatter: function (value: number) {
             return Math.round(value).toString()
           },
-          color: 'auto'
+          color: 'inherit'
         },
         data: [
           {

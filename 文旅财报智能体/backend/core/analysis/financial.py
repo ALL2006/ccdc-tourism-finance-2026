@@ -76,9 +76,12 @@ class FinancialAnalyzer(AnalysisEngine):
         growth = self._calculate_growth(data)
         solvency = self._calculate_solvency(latest)
 
-        # 计算健康度评分
+        # 计算健康度评分和计算过程详情
         all_metrics = {**profitability, **growth, **solvency}
-        health_score = self._calculate_health_score(all_metrics)
+        health_score, calculation_breakdown = self._calculate_health_score(all_metrics)
+
+        # 获取数据来源信息
+        data_source_info = self._get_data_source_info(data)
 
         # 获取公司名称
         company_name = self._get_company_name(stock_code)
@@ -88,11 +91,13 @@ class FinancialAnalyzer(AnalysisEngine):
             company_name=company_name,
             analysis_date=latest.get("report_date", ""),
             details={
-                "health_score": round(health_score, 1),
+                "health_score": health_score,
                 "health_level": self._get_health_level(health_score),
                 "profitability": profitability,
                 "growth": growth,
                 "solvency": solvency,
+                "calculation_breakdown": calculation_breakdown,
+                "data_source": data_source_info
             },
             success=True
         )
@@ -200,33 +205,63 @@ class FinancialAnalyzer(AnalysisEngine):
             "current_ratio": data.get("current_ratio", 0),
         }
 
-    def _calculate_health_score(self, metrics: Dict[str, float]) -> float:
+    def _calculate_health_score(self, metrics: Dict[str, float]) -> tuple[float, Dict[str, Any]]:
         """
         计算企业健康度评分（0-100）
 
-        评分规则：
-        - 盈利能力评分（0-25分）：基于ROE和毛利率
-        - 成长性评分（0-25分）：基于营收增长率（分段评分）
-        - 偿债能力评分（0-25分）：基于资产负债率和流动比率
-        - 毛利率评分（0-25分）：毛利率与行业基准对比
+        修正后的评分规则：
+        - 盈利能力（30分）：ROE(15分) + ROA(5分) + 净利率(10分)
+        - 偿债能力（25分）：资产负债率(15分) + 流动比率(10分)
+        - 成长性（25分）：营收增长率(15分) + 利润增长率(10分)
+        - 运营效率（20分）：毛利率(10分) + 总资产周转率(10分)
 
         Args:
             metrics: 各项财务指标
 
         Returns:
-            float: 健康度评分（0-100）
+            tuple[float, Dict]: (健康度评分, 计算过程详情)
         """
         scores = []
 
-        # 1. 盈利能力评分（0-25分）
+        # 存储计算过程详情
+        profitability_items = []
+        solvency_items = []
+        growth_items = []
+        efficiency_items = []
+
+        # 1. 盈利能力评分（30分）
+        # ROE评分（15分）
         roe = metrics.get("roe", 0)
         if roe is not None and roe > 0:
-            roe_score = min(25, roe / self.BENCHMARKS["roe"] * 25)
+            roe_score = min(15, roe / self.BENCHMARKS["roe"] * 15)
         else:
             roe_score = 0
-        scores.append(roe_score)
 
-        # 2. 偿债能力评分（0-25分）- 结合资产负债率和流动比率
+        # ROA评分（5分）
+        roa = metrics.get("roa", 0)
+        if roa is not None and roa > 0:
+            roa_score = min(5, roa / self.BENCHMARKS["roa"] * 5)
+        else:
+            roa_score = 0
+
+        # 净利率评分（10分）
+        net_margin = metrics.get("net_margin", 0)
+        if net_margin is not None and net_margin > 0:
+            net_margin_score = min(10, net_margin / 10.0 * 10)
+        else:
+            net_margin_score = 0
+
+        profitability_score = roe_score + roa_score + net_margin_score
+        scores.append(profitability_score)
+
+        # 记录盈利能力计算详情
+        profitability_items = [
+            {"name": "ROE", "actual": roe, "benchmark": self.BENCHMARKS["roe"], "score": roe_score, "max_score": 15},
+            {"name": "ROA", "actual": roa, "benchmark": self.BENCHMARKS["roa"], "score": roa_score, "max_score": 5},
+            {"name": "净利率", "actual": net_margin, "benchmark": 10.0, "score": net_margin_score, "max_score": 10}
+        ]
+
+        # 2. 偿债能力评分（25分）- 保持原有逻辑
         debt_ratio = metrics.get("debt_ratio", 100)
         current_ratio = metrics.get("current_ratio", 0)
 
@@ -247,20 +282,101 @@ class FinancialAnalyzer(AnalysisEngine):
         solvency_score = debt_score + current_score
         scores.append(solvency_score)
 
-        # 3. 成长性评分（0-25分）- 使用分段评分
+        # 记录偿债能力计算详情
+        solvency_items = [
+            {"name": "资产负债率", "actual": debt_ratio, "benchmark": self.BENCHMARKS["debt_ratio"], "score": debt_score, "max_score": 15},
+            {"name": "流动比率", "actual": current_ratio, "benchmark": self.BENCHMARKS["current_ratio"], "score": current_score, "max_score": 10}
+        ]
+
+        # 3. 成长性评分（25分）- 修改为包含利润增长
         revenue_growth = metrics.get("revenue_growth", 0)
-        growth_score = self._calculate_growth_score(revenue_growth)
+        profit_growth = metrics.get("profit_growth", 0)
+
+        # 营收增长评分（15分）
+        if revenue_growth >= 30:
+            revenue_score = 15
+        elif revenue_growth >= 15:
+            revenue_score = 10 + ((revenue_growth - 15) / 15) * 5
+        elif revenue_growth >= 5:
+            revenue_score = (revenue_growth / 5) * 10
+        elif revenue_growth > 0:
+            revenue_score = 2.5  # 小幅增长也给一点分数
+        else:
+            revenue_score = 0
+
+        # 利润增长评分（10分）
+        if profit_growth >= 20:
+            profit_score = 10
+        elif profit_growth >= 10:
+            profit_score = (profit_growth / 20) * 10
+        elif profit_growth >= 0:
+            profit_score = (profit_growth / 10) * 5
+        elif profit_growth < 0:
+            profit_score = max(0, 5 + profit_growth / 2)  # 轻微亏损扣分
+        else:
+            profit_score = 0
+
+        growth_score = revenue_score + profit_score
         scores.append(growth_score)
 
-        # 4. 毛利率评分（0-25分）
-        gross_margin = metrics.get("gross_margin", 0)
+        # 记录成长性计算详情
+        growth_items = [
+            {"name": "营收增长率", "actual": revenue_growth, "benchmark": 0, "score": revenue_score, "max_score": 15, "formula": "分段计分"},
+            {"name": "利润增长率", "actual": profit_growth, "benchmark": 0, "score": profit_score, "max_score": 10, "formula": "分段计分"}
+        ]
+
+        # 4. 运营效率评分（20分）
+        # 毛利率评分（10分）
+        gross_margin = metrics.get("gross_profit_margin", 0)
         if gross_margin is not None and gross_margin > 0:
-            margin_score = min(25, gross_margin / self.BENCHMARKS["gross_margin"] * 25)
+            margin_score = min(10, gross_margin / self.BENCHMARKS["gross_margin"] * 10)
         else:
             margin_score = 0
-        scores.append(margin_score)
 
-        return sum(scores)
+        # 总资产周转率评分（10分）
+        total_assets = metrics.get("total_assets", 0)
+        if total_assets > 0:
+            revenue = metrics.get("revenue", 0)
+            asset_turnover = revenue / total_assets
+            # 基准0.5（行业平均总资产周转率）
+            turnover_score = min(10, asset_turnover / 0.5 * 10)
+        else:
+            turnover_score = 0
+
+        efficiency_score = margin_score + turnover_score
+        scores.append(efficiency_score)
+
+        # 记录运营效率计算详情
+        efficiency_items = [
+            {"name": "毛利率", "actual": gross_margin, "benchmark": self.BENCHMARKS["gross_margin"], "score": margin_score, "max_score": 10},
+            {"name": "总资产周转率", "actual": 0, "benchmark": 0.5, "score": turnover_score, "max_score": 10}
+        ]
+
+        # 构建计算过程详情
+        calculation_breakdown = {
+            "profitability": {
+                "total_score": round(profitability_score, 2),
+                "max_score": 30,
+                "items": profitability_items
+            },
+            "solvency": {
+                "total_score": round(solvency_score, 2),
+                "max_score": 25,
+                "items": solvency_items
+            },
+            "growth": {
+                "total_score": round(growth_score, 2),
+                "max_score": 25,
+                "items": growth_items
+            },
+            "efficiency": {
+                "total_score": round(efficiency_score, 2),
+                "max_score": 20,
+                "items": efficiency_items
+            }
+        }
+
+        return round(sum(scores), 1), calculation_breakdown
 
     def _calculate_growth_rate(self, current: float, previous: float) -> float:
         """
@@ -405,4 +521,50 @@ class FinancialAnalyzer(AnalysisEngine):
             "sh600754": "锦江酒店",
         }
         return company_names.get(stock_code, "")
+
+    def _get_data_source_info(self, data: List[Dict[str, Any]]) -> Dict[str, str]:
+        """
+        获取数据来源信息
+
+        Args:
+            data: 财务数据列表
+
+        Returns:
+            Dict: 包含当期、对比期和报告日期的信息
+        """
+        if not data or len(data) < 1:
+            return {"current_period": "未知", "previous_period": "未知", "report_date": "未知"}
+
+        latest = data[0]
+        report_date = latest.get("report_date", "")
+
+        # 解析报告期次
+        try:
+            from datetime import datetime
+            date_obj = datetime.strptime(report_date, "%Y-%m-%d")
+            year = date_obj.year
+            month = date_obj.month
+            current_period = f"{year}Q{(month-1)//3+1}" if month % 3 != 0 else f"{year}年报"
+        except:
+            current_period = report_date[:7]  # 取前7个字符作为期次
+
+        # 对比期次
+        if len(data) >= 2:
+            previous = data[1]
+            prev_date = previous.get("report_date", "")
+            try:
+                prev_date_obj = datetime.strptime(prev_date, "%Y-%m-%d")
+                prev_year = prev_date_obj.year
+                prev_month = prev_date_obj.month
+                previous_period = f"{prev_year}Q{(prev_month-1)//3+1}" if prev_month % 3 != 0 else f"{prev_year}年报"
+            except:
+                previous_period = prev_date[:7]
+        else:
+            previous_period = "无"
+
+        return {
+            "current_period": current_period,
+            "previous_period": previous_period,
+            "report_date": report_date[:10]
+        }
 

@@ -291,11 +291,19 @@ class ESGAnalyzer(AnalysisEngine):
             List[Dict]: ESG数据列表
         """
         if self._real_collector is None:
-            from backend.data.collectors.esg_real_collector import RealESGCollector
-            self._real_collector = RealESGCollector(self.db_path)
+            try:
+                from data.collectors.esg_real_collector import RealESGCollector
+                self._real_collector = RealESGCollector(self.db_path)
+            except ImportError:
+                # 真实采集器不可用，跳过
+                self._real_collector = False
 
         if year is None:
             year = datetime.now().year
+
+        # 如果真实采集器不可用，降级到数据库查询
+        if not self._real_collector:
+            return self._fetch_from_database(stock_code, year)
 
         try:
             # 使用真实数据采集器采集数据
@@ -303,6 +311,48 @@ class ESGAnalyzer(AnalysisEngine):
             return [esg_data]
         except Exception as e:
             print(f"真实数据采集失败: {e}")
+            return self._fetch_from_database(stock_code, year)
+
+    def _fetch_from_database(self, stock_code: str, year: int) -> List[Dict[str, Any]]:
+        """
+        从数据库获取ESG数据
+
+        Args:
+            stock_code: 股票代码
+            year: 年份
+
+        Returns:
+            List[Dict]: ESG数据列表
+        """
+        try:
+            # 直接查询数据库获取ESG数据
+            import sqlite3
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT stock_code, year, e_score, s_score, g_score, esg_score,
+                       esg_rating, esg_level, industry_percentile
+                FROM esg_data
+                WHERE stock_code = ? AND year = ?
+            """, (stock_code, year))
+            row = cursor.fetchone()
+            conn.close()
+
+            if row:
+                return [{
+                    'stock_code': row[0],
+                    'year': row[1],
+                    'e_score': row[2],
+                    's_score': row[3],
+                    'g_score': row[4],
+                    'esg_score': row[5],
+                    'esg_rating': row[6],
+                    'esg_level': row[7],
+                    'industry_percentile': row[8],
+                }]
+            return []
+        except Exception as e:
+            print(f"数据库查询失败: {e}")
             return []
 
     def _calculate_environmental_score(self, data: Dict[str, Any]) -> Dict[str, Any]:

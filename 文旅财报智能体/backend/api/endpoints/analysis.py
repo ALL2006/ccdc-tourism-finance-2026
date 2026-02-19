@@ -178,3 +178,31 @@ async def compare_companies(
     result = service.analyze_companies(request.stock_codes)
 
     return ComparisonResponse(**result)
+
+
+@router.post(
+    "/history",
+    summary="历史趋势分析",
+    description="获取公司多年历史财务数据趋势（1993-2025，32年数据）"
+)
+async def get_history_trend(
+    request: StockCodeRequest,
+    service: Annotated[AnalysisService, Depends(get_service)]
+):
+    """
+    获取历史趋势数据
+
+    返回内容包括：
+    - 时间期次（periods）
+    - 营收趋势（revenue）
+    - 净利润趋势（net_profit）
+    - ROE趋势（roe）
+    - ROA趋势（roa）
+    - 健康度评分历史（health_scores）
+    """
+    result = service.get_history_trend(request.stock_code)
+
+    if "error" in result:
+        raise NotFoundException(result["error"])
+
+    return result

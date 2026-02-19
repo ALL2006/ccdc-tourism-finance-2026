@@ -24,9 +24,12 @@ import RiskBadge from '@/components/RiskBadge.vue'
 import MetricCard from '@/components/MetricCard.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import EChartComponent from '@/components/EChartComponent.vue'
+import CalculationDetail from '@/components/CalculationDetail.vue'
+import TrendCharts from '@/components/TrendCharts.vue'
 import { useCompanyStore } from '@/stores/company'
 import { useAnalysisStore } from '@/stores/analysis'
 import { analysisApi } from '@/api/analysis'
+import type { HistoryTrendData } from '@/api/types'
 import { formatPercent, formatAmount, formatSign } from '@/utils/format'
 import { getRadarChartOption } from '@/utils/chart'
 
@@ -37,6 +40,14 @@ const analysisStore = useAnalysisStore()
 
 const loading = ref(true)
 const selectedStockCode = ref<string>('')
+const historyTrend = ref<HistoryTrendData>({
+  periods: [],
+  revenue: [],
+  net_profit: [],
+  roe: [],
+  roa: [],
+  health_scores: []
+})
 
 // 雷达图数据
 const radarChartData = computed<Record<string, number>>(() => {
@@ -78,6 +89,13 @@ const loadAnalysisData = async (stockCode: string) => {
     const result = await analysisApi.getFullAnalysis({ stock_code: stockCode })
     analysisStore.setCurrentAnalysis(result)
     companyStore.setSelectedCompany(stockCode)
+
+    // 加载历史趋势数据
+    try {
+      historyTrend.value = await analysisApi.getHistoryTrend({ stock_code: stockCode })
+    } catch (trendError) {
+      console.error('加载历史趋势失败:', trendError)
+    }
   } catch (error) {
     ElMessage.error('加载分析数据失败')
     analysisStore.setError('加载分析数据失败')
@@ -330,6 +348,27 @@ watch(selectedStockCode, (newCode) => {
             </ElRow>
           </ElCard>
 
+          <!-- 历史趋势 -->
+          <ElCard v-if="historyTrend.periods && historyTrend.periods.length > 0"
+                  class="analysis-card trend-card">
+            <template #header>
+              <span class="card-title">📈 历史趋势分析（{{ historyTrend.periods.length }}期数据）</span>
+            </template>
+            <TrendCharts :trend="historyTrend" />
+          </ElCard>
+
+          <!-- 计算详情 -->
+          <ElCard v-if="analysisStore.currentAnalysis?.financial?.calculation_breakdown"
+                  class="analysis-card calculation-detail-card">
+            <template #header>
+              <span class="card-title">🧮 计算详情</span>
+            </template>
+            <CalculationDetail
+              :breakdown="analysisStore.currentAnalysis.financial.calculation_breakdown"
+              :data-source="analysisStore.currentAnalysis.financial.data_source"
+            />
+          </ElCard>
+
           <!-- 综合评价 -->
           <ElCard class="analysis-card">
             <template #header>
@@ -465,6 +504,14 @@ watch(selectedStockCode, (newCode) => {
     color: var(--text-regular);
     line-height: 1.8;
     margin: 0;
+  }
+
+  .calculation-detail-card {
+    border-left: 3px solid var(--color-primary);
+  }
+
+  .trend-card {
+    border-left: 3px solid #5470c6;
   }
 
   .benchmark-card {

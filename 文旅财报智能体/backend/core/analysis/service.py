@@ -410,3 +410,75 @@ class AnalysisService:
                 report_lines.append(f"  - {risk_item.get('type', '未知')}（{risk_item.get('level', 'unknown')}）：{risk_item.get('description', '无描述')}")
 
         return "\n".join(report_lines)
+
+    def get_history_trend(self, stock_code: str, years: int = None) -> Dict[str, Any]:
+        """
+        获取历史趋势数据
+
+        Args:
+            stock_code: 股票代码
+            years: 获取最近几年的数据（None表示全部历史数据）
+
+        Returns:
+            Dict: 历史趋势数据
+            {
+                "periods": ["1993-12-31", "1994-12-31", ...],
+                "revenue": [...],
+                "net_profit": [...],
+                "roe": [...],
+                "roa": [...],
+                "health_scores": [...]
+            }
+        """
+        data = self.repo.get_company_data(stock_code)
+        if not data:
+            return {"error": f"无财务数据: {stock_code}"}
+
+        # 按时间正序排列（从最早到最新）
+        sorted_data = sorted(data, key=lambda x: x.get("report_date", ""))
+
+        # 如果指定年数限制，筛选数据
+        if years and len(sorted_data) > years * 4:  # 每年约4个季度
+            sorted_data = sorted_data[-years * 4:]
+
+        periods = []
+        revenue = []
+        net_profit = []
+        roe = []
+        roa = []
+        health_scores = []
+
+        for item in sorted_data:
+            periods.append(item.get("report_date", ""))
+            revenue.append(item.get("revenue", 0) or 0)
+            net_profit.append(item.get("net_profit", 0) or 0)
+            roe.append(item.get("roe", 0) or 0)
+            roa.append(item.get("roa", 0) or 0)
+
+            # 计算历史健康度评分
+            metrics = {
+                "roe": item.get("roe", 0) or 0,
+                "roa": item.get("roa", 0) or 0,
+                "gross_profit_margin": item.get("gross_profit_margin", 0) or 0,
+                "net_margin": 0,
+                "debt_ratio": item.get("debt_to_asset_ratio", 100) or 100,
+                "current_ratio": item.get("current_ratio", 0) or 0,
+            }
+
+            # 计算净利率
+            revenue_val = item.get("revenue", 0) or 0
+            net_profit_val = item.get("net_profit", 0) or 0
+            if revenue_val > 0:
+                metrics["net_margin"] = (net_profit_val / revenue_val) * 100
+
+            score = self.financial_analyzer._calculate_health_score(metrics)[0]
+            health_scores.append(score)
+
+        return {
+            "periods": periods,
+            "revenue": revenue,
+            "net_profit": net_profit,
+            "roe": roe,
+            "roa": roa,
+            "health_scores": health_scores
+        }

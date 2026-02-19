@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import * as echarts from 'echarts'
 import type { EChartsOption } from 'echarts'
 
@@ -56,11 +56,9 @@ const getChartOption = (): EChartsOption => {
       center: ['50%', '55%'],
       radius: '65%',
       splitNumber: 4,
-      name: {
-        textStyle: {
-          color: '#606266',
-          fontSize: 14
-        }
+      axisName: {
+        color: '#606266',
+        fontSize: 14
       },
       splitArea: {
         areaStyle: {
@@ -111,8 +109,19 @@ const getChartOption = (): EChartsOption => {
 const initChart = () => {
   if (!chartRef.value) return
 
-  chartInstance = echarts.init(chartRef.value)
-  chartInstance.setOption(getChartOption())
+  // 确保DOM有尺寸后再初始化
+  const checkAndInit = () => {
+    if (chartRef.value && chartRef.value.clientWidth > 0 && chartRef.value.clientHeight > 0) {
+      chartInstance = echarts.init(chartRef.value)
+      chartInstance.setOption(getChartOption())
+    }
+  }
+
+  // 立即尝试
+  checkAndInit()
+  // 如果失败，延迟再试
+  setTimeout(checkAndInit, 50)
+  setTimeout(checkAndInit, 150)
 }
 
 // 更新图表
@@ -145,9 +154,12 @@ watch(
 )
 
 onMounted(() => {
-  if (!props.loading) {
-    initChart()
-  }
+  // 使用nextTick确保DOM已渲染
+  nextTick(() => {
+    if (!props.loading && chartRef.value) {
+      initChart()
+    }
+  })
 
   // 响应式处理
   window.addEventListener('resize', () => {

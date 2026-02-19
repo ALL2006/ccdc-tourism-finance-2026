@@ -20,9 +20,8 @@ export const chatApi = {
    */
   async sendMessage(params: ChatRequest): Promise<ChatResponse> {
     console.log('[API] 发送请求参数:', JSON.stringify(params))
-    const response = await apiClient.post('/chat', params) // 修复：使用 params 而不是 data
-    console.log('[API] 响应状态:', response.status)
-    console.log('[API] 响应数据:', response.data ? JSON.stringify(response.data).substring(0, 100) : 'null')
+    const response = await apiClient.post('/chat', params) as any
+    console.log('[API] 响应数据:', response ? JSON.stringify(response).substring(0, 100) : 'null')
     return response
   }
 }

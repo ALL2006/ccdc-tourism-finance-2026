@@ -64,14 +64,12 @@ const loadCompanyData = async () => {
 
   loading.value = true
   try {
-    const [fullResult, comparisonResult, esgResult] = await Promise.all([
+    const [fullResult, esgResult] = await Promise.all([
       analysisApi.getFullAnalysis({ stock_code: selectedCompanyCode.value }),
-      analysisApi.compareCompanies({ stock_codes: [selectedCompanyCode.value] }),
       esgApi.getESGAnalysis({ stock_code: selectedCompanyCode.value })
     ])
 
     companyData.value = fullResult
-    comparisonData.value = comparisonResult
     esgData.value = esgResult
   } catch (error) {
     ElMessage.error('加载公司数据失败')
@@ -281,8 +279,7 @@ function getIndustryRanking(healthScore: number): string {
                   :value="companyStats.revenue"
                   :precision="2"
                   suffix="元"
-                  :trend="companyStats.revenueGrowth > 0 ? 'up' : 'down'"
-                  :trend-value="companyStats.revenueGrowth"
+                  :trend="companyStats.revenueGrowth"
                 />
               </el-col>
               <el-col :xs="12" :sm="6">
@@ -291,7 +288,7 @@ function getIndustryRanking(healthScore: number): string {
                   :value="companyStats.revenueGrowth"
                   :precision="2"
                   suffix="%"
-                  :trend="companyStats.revenueGrowth > 0 ? 'up' : 'down'"
+                  :trend="companyStats.revenueGrowth"
                 />
               </el-col>
             </el-row>
@@ -497,7 +494,7 @@ function getIndustryRanking(healthScore: number): string {
                           {{ esgData.environmental_score?.toFixed(1) || 0 }} / 35
                         </div>
                         <div class="dimension-bar">
-                          <el-progress :percentage="(esgData.environmental_score || 0) / 35 * 100" />
+                          <el-progress :percentage="Math.min(100, Math.max(0, (esgData.environmental_score || 0) / 35 * 100))" />
                         </div>
                       </div>
                     </el-col>
@@ -511,7 +508,7 @@ function getIndustryRanking(healthScore: number): string {
                           {{ esgData.social_score?.toFixed(1) || 0 }} / 35
                         </div>
                         <div class="dimension-bar">
-                          <el-progress :percentage="(esgData.social_score || 0) / 35 * 100" />
+                          <el-progress :percentage="Math.min(100, Math.max(0, (esgData.social_score || 0) / 35 * 100))" />
                         </div>
                       </div>
                     </el-col>
@@ -525,7 +522,7 @@ function getIndustryRanking(healthScore: number): string {
                           {{ esgData.governance_score?.toFixed(1) || 0 }} / 30
                         </div>
                         <div class="dimension-bar">
-                          <el-progress :percentage="(esgData.governance_score || 0) / 30 * 100" />
+                          <el-progress :percentage="Math.min(100, Math.max(0, (esgData.governance_score || 0) / 30 * 100))" />
                         </div>
                       </div>
                     </el-col>

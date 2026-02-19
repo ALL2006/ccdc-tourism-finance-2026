@@ -70,6 +70,22 @@ async def chat(
             session_id=result["session_id"]
         )
 
+    except ValueError as e:
+        # API密钥未配置
+        if "ZHIPUAI_API_KEY" in str(e):
+            return ChatResponse(
+                reply="智能对话功能需要配置智谱AI API密钥。请在后端目录创建 .env 文件并添加：\n\n"
+                     "ZHIPUAI_API_KEY=your_api_key_here\n\n"
+                     "您可以前往 https://open.bigmodel.cn/ 获取API密钥。\n\n"
+                     "当前可用功能：\n"
+                     "- 投资者决策支持\n"
+                     "- 企业管理者诊断\n"
+                     "- 监管机构监控\n"
+                     "- ESG分析",
+                session_id=request.session_id or "mock"
+            )
+        raise ServiceException(f"处理对话请求时出错：{str(e)}")
+
     except Exception as e:
         raise ServiceException(
             f"处理对话请求时出错：{str(e)}"

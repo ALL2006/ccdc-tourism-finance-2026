@@ -61,13 +61,23 @@ export function formatDateTime(dateStr: string): string {
 
 /**
  * 获取健康等级颜色
+ *
+ * 健康等级定义（与后端保持一致）：
+ * - 优秀：≥90分
+ * - 良好：75-90分
+ * - 中等：60-75分
+ * - 一般：45-60分
+ * - 较差：30-45分
+ * - 很差：<30分
  */
 export function getHealthLevelColor(level: string): string {
   const colorMap: Record<string, string> = {
-    '优秀': '#52c41a',
-    '良好': '#1890ff',
-    '一般': '#faad14',
-    '较差': '#f5222d'
+    '优秀': '#52c41a',  // 绿色
+    '良好': '#1890ff',  // 蓝色
+    '中等': '#13c2c2',  // 青色
+    '一般': '#faad14',  // 橙色
+    '较差': '#f5222d',  // 红色
+    '很差': '#8b0000'   // 深红色
   }
   return colorMap[level] || '#909399'
 }

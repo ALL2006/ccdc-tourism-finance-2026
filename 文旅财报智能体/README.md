@@ -6,6 +6,19 @@
 
 本项目是参加**2026年（第19届）中国大学生计算机设计大赛 - 大数据主题赛**的作品，聚焦文旅产业的财务数据分析，通过智能体技术提供运营评估、风险洞察、智能问答等服务。
 
+## 项目演示
+
+### 核心功能展示
+
+| 功能 | 描述 | 状态 |
+|------|------|------|
+| 📊 **运营评估** | 多维度分析企业财务状况，提供健康度评分和行业对标 | ✅ 完成 |
+| ⚠️ **风险洞察** | 识别财务风险、经营风险，提供预警和建议 | ✅ 完成 |
+| 🤖 **智能问数** | 自然语言交互，快速获取财务分析结果 | ✅ 完成 |
+| 📈 **公司对比** | 多公司横向对比，AI智能分析报告 | ✅ 完成 |
+| 📋 **报告导出** | PDF/Excel格式专业分析报告 | ✅ 完成 |
+| 🌱 **ESG分析** | 环境、社会、治理三维度评估 | ✅ 完成 |
+
 ## 目标公司（8家文旅上市公司）
 
 - 景点旅游：黄山旅游(sh600054)、峨眉山A(sz000888)、云南旅游(sz002059)
@@ -15,11 +28,24 @@
 
 ## 核心功能
 
-- 📊 **运营评估**：多维度分析企业财务状况，提供健康度评分和行业对标
-- ⚠️ **风险洞察**：识别财务风险、经营风险，提供预警和建议
-- 🤖 **智能问数**：自然语言交互，快速获取财务分析结果
-- 📈 **股票行情**：日K线数据、价格趋势分析
-- 📋 **报告生成**：自动生成专业分析报告，支持导出
+### 三角色视角设计
+
+#### 投资者视角
+- 公司概览：8家公司健康度评分、智能筛选
+- 财务分析：盈利能力、成长性、偿债能力、运营效率
+- 公司对比：最多5家公司横向对比，AI智能分析
+- 智能问数：自然语言查询财务信息
+
+#### 企业管理者视角
+- 企业诊断：财务健康度全面检查
+- 风险识别：潜在风险预警和应对建议
+- 行业对标：与行业龙头对比分析
+- 报告导出：PDF/Excel格式诊断报告
+
+#### 监管机构视角
+- 行业监控：全行业财务数据监控
+- 风险预警：高风险企业预警
+- 趋势分析：行业发展趋势分析
 
 ## 评分基准与数据来源
 
@@ -62,81 +88,6 @@
 | **esg_benchmarks** | ESG评级机构 | 手工整理 | 一次性 | ⭐⭐⭐☆☆ | 行业基准数据 |
 | **conversations** | 系统生成 | 智能体对话 | 实时 | ⭐⭐⭐⭐☆ | 对话记录存储 |
 
-#### 数据获取方法论
-
-**1. API数据获取（主要方式）**
-```python
-import akshare as ak
-
-# 公司基本信息
-companies = ak.stock_info_a_code_name_spot()
-
-# 财务数据摘要
-financial_data = ak.stock_profit_report_analysis(stock_code)
-
-# 股票行情数据
-stock_prices = ak.stock_zh_a_hist(symbol=stock_code)
-```
-
-**2. 年报手工整理（ESG关键指标）**
-- 从8家公司官网"投资者关系"栏目下载年报
-- 从巨潮资讯网下载CSR报告
-- 提取关键ESG指标：员工数、环保投资、董事会信息等
-
-**数据来源透明化（ESG数据）**
-
-| ESG指标 | 数据来源 | 可靠性 | 备注 |
-|---------|---------|--------|------|
-| independent_directors | 年报(手工) | ⭐⭐⭐⭐⭐ | 公司治理章节，高度可靠 |
-| board_size | 年报(手工) | ⭐⭐⭐⭐⭐ | 公司治理章节，高度可靠 |
-| audit_opinion | 年报(手工) | ⭐⭐⭐⭐⭐ | 审计报告，高度可靠 |
-| environmental_investment | CSR报告(手工) | ⭐⭐⭐⭐☆ | 公司披露，较为可靠 |
-| community_investment | CSR报告(手工) | ⭐⭐⭐⭐☆ | 公司披露，较为可靠 |
-| green_patents | 专利检索(手工) | ⭐⭐⭐☆☆ | 公开数据，需验证 |
-| penalty_count | 公开信息(手工) | ⭐⭐⭐⭐☆ | 环保处罚记录，较为可靠 |
-| employee_count | 财务推算 | ⭐⭐⭐☆☆ | 基于营收估算，仅供参考 |
-| social_security_ratio | 行业推算 | ⭐⭐⭐☆☆ | 龙头企业平均水平 |
-| customer_satisfaction | 盈利推算 | ⭐⭐⭐☆☆ | 基于净利率推算 |
-| employee_training_hours | 行业推算 | ⭐⭐⭐☆☆ | 行业平均水平 |
-| gender_diversity | 行业推算 | ⭐⭐⭐☆☆ | 文旅行业特点 |
-| board_diversity | 行业推算 | ⭐⭐⭐☆☆ | 上市公司平均水平 |
-| related_transactions | 财务推算 | ⭐⭐⭐☆☆ | 基于营收估算 |
-| executive_turnover | 行业推算 | ⭐⭐⭐☆☆ | 行业平均水平 |
-
-**3. 财务数据智能推算（ESG部分指标）**
-- 员工人数估算：基于营收和行业人均营收
-- 社保缴纳率：文旅龙头企业通常95%-100%
-- 客户满意度：基于净利率推算
-
-#### 数据质量保证
-
-| 维度 | 方法 | 频率 |
-|------|------|------|
-| **数据验证** | 多源交叉验证，异常值检测 | 95%+ |
-| **数据清洗** | 去除无效值、统一格式、单位转换 | 98%+ |
-| **数据完整性** | 32年历史数据，8家公司100%覆盖 | 90%+ |
-| **数据时效性** | 核心数据季度更新，行情数据日度更新 | 85%+ |
-
-#### 数据使用建议
-
-| 数据类型 | 推荐用途 | 注意事项 |
-|---------|---------|---------|
-| 财务数据 | 健康度评分、趋势分析 | 季度数据最可靠 |
-| 行情数据 | 技术分析、价格趋势 | 注意停牌期间数据缺失 |
-| ESG数据 | 可持续发展评估 | 部分手工数据，建议结合年报验证 |
-| 宏观数据 | 行业对标、趋势分析 | 注意统计口径一致性 |
-
-### 风险评估阈值
-
-风险等级判断基于传统财务管理理论和信用评级机构标准：
-
-| 风险类型 | 高风险阈值 | 中风险阈值 |
-|---------|------------|------------|
-| 现金流风险 | 经营性现金流为负 | - |
-| 债务风险 | 资产负债率>70% | 资产负债率>60% |
-| 盈利风险 | 连续4期亏损 | 连续2期亏损 |
-| 流动性风险 | 流动比率<1.0 | - |
-
 **免责声明**：本系统提供的评分和分析仅供参考，不构成任何投资建议。
 
 ## 技术栈
@@ -147,21 +98,26 @@ stock_prices = ak.stock_zh_a_hist(symbol=stock_code)
 - **Agent框架**：**自研LLM Agent**（基于Function Calling机制）
 - **数据源**：AKShare（财经数据）
 - **数据库**：SQLite（关系型数据存储）
+- **报告生成**：ReportLab (PDF), openpyxl (Excel)
 
 ### 前端
 - **框架**：Vue 3 + Vite + TypeScript
-- **UI**：Element Plus
-- **图表**：ECharts
-- **状态管理**：Pinia
+- **UI**：Element Plus 2.13
+- **图表**：ECharts 6.0
+- **状态管理**：Pinia 3.0
+- **路由**：Vue Router 5.0
 
 ## 项目结构
 
 ```
 ├── backend/           # 后端代码
 │   ├── api/          # FastAPI 接口
+│   │   └── endpoints/ # API端点
 │   ├── core/         # 核心业务逻辑
-│   ├── data/         # 数据层
-│   └── tests/        # 测试
+│   │   ├── analysis/  # 分析引擎
+│   │   ├── agent/     # AI Agent
+│   │   └── reports/   # 报告生成器
+│   └── data/         # 数据层
 ├── frontend/         # 前端代码
 │   ├── src/
 │   │   ├── api/      # API 封装
@@ -170,26 +126,37 @@ stock_prices = ak.stock_zh_a_hist(symbol=stock_code)
 │   │   └── stores/   # 状态管理
 │   └── package.json
 ├── data/             # 数据文件
+│   ├── database/     # SQLite数据库
+│   └── cache/        # 缓存数据
 ├── scripts/          # 工具脚本
-├── docs/             # 项目文档
-├── POC_README.md     # 项目圣经（完整开发文档）
-├── NEXT_AI_README.md # AI接手指南
-└── TODO.md           # 任务清单
+└── docs/             # 项目文档
 ```
 
 ## 快速开始
 
-### 后端启动
+### 一键启动（推荐）
+
 ```bash
-cd E:\工作区\中国大学生计算机设计大赛\数据主题赛\文旅财报智能体
-pip install -r backend/requirements.txt
-uvicorn backend.api.main:app --reload --port 8000
+# Windows
+start.bat
+
+# Linux/Mac
+./start.sh
 ```
 
-### 前端启动
+### 手动启动
+
 ```bash
+# 1. 安装依赖
+pip install -r backend/requirements.txt
+cd frontend && npm install
+
+# 2. 启动后端
+cd backend
+python -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+
+# 3. 启动前端
 cd frontend
-npm install
 npm run dev
 ```
 
@@ -235,9 +202,10 @@ npm run dev
 - ✅ 阶段4：后端API开发（19个API测试通过）
 - ✅ 阶段5：前端开发（Vue3 + Element Plus）
 - ✅ 阶段6：数据扩展完善（三大财报+行情数据+财务指标+分红历史）
-- ✅ 阶段7：作品提交准备（数据完善、文档更新）
+- ✅ 阶段7：报告导出功能（PDF/Excel生成）
+- ✅ 阶段8：作品提交准备（数据完善、文档更新）
 
-**项目完成度**：约95%
+**项目完成度**：约98%
 
 ## Agent架构
 
@@ -264,75 +232,24 @@ npm run dev
 | analyze_tourism | 分析文旅特色（恢复度、波动）| TourismAnalyzer分析 |
 | analyze_full | 全面分析（财务+风险+文旅）| 三合一综合分析 |
 | compare_companies | 对比多家公司 | 批量分析+排名 |
-| get_all_companies | 获取所有支持公司 | 列表查询 |
+| smart_sql_query | 智能SQL查询 | 自然语言转SQL |
 
-## 快速开始
+## 最新更新 (2026-02-20)
 
-### 一键启动（推荐）
-```bash
-# Windows
-start.bat
-```
+### 新增功能
+- ✅ 企业管理者视角报告导出功能
+- ✅ PDF诊断报告生成
+- ✅ Excel财务数据导出
 
-### 手动启动
-
-**重要**：后端必须从项目根目录启动，以确保数据库路径正确。
-
-```bash
-# 1. 安装依赖
-pip install -r backend/requirements.txt
-cd frontend && npm install
-
-# 2. 启动后端（从项目根目录）
-cd E:\工作区\中国大学生计算机设计大赛\数据主题赛\文旅财报智能体
-python -m uvicorn backend.api.main:app --reload --port 8000
-
-# 3. 启动前端
-cd frontend
-npm run dev
-```
-
-访问 http://localhost:5173
-
-## 数据库配置
-
-### 数据库路径说明
-
-- **主数据库**：`data/database/tourism_finance.db`
-- **初始化脚本**：`scripts/init_db.py`
-
-### 初始化数据库
-
-```bash
-# 进入项目目录
-cd E:\工作区\中国大学生计算机设计大赛\数据主题赛\文旅财报智能体
-
-# 初始化基础表（companies, financial_data, quarterly_data）
-python scripts/init_db.py
-
-# 初始化扩展表（stock_prices, balance_sheet等）
-python scripts/init_extended_db.py
-```
-
-### 数据获取
-
-```bash
-# 初始化数据库
-python scripts/init_db.py
-
-# 初始化扩展表
-python scripts/init_extended_db.py
-
-# 获取财务数据
-python scripts/fetch_data.py --auto
-
-# 获取扩展数据（行情、报表等）
-python scripts/fetch_extended_data.py --auto
-
-# 查看数据概览
-python scripts/view_data.py
-```
+### Bug修复
+- ✅ PDF生成器方法调用问题修复
+- ✅ 前端blob响应处理优化
 
 ## 许可证
 
 本项目仅用于学习和参加比赛。
+
+## 联系方式
+
+- **项目地址**：https://gitee.com/haobinjun/ccdc-tourism-finance-2026
+- **问题反馈**：请在Gitee Issues中提交

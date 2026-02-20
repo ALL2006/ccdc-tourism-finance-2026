@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, reactive } from 'vue'
 import {
   ElRow,
   ElCol,
@@ -15,9 +15,10 @@ import {
   ElDescriptionsItem,
   ElTag,
   ElAlert,
-  ElProgress
+  ElProgress,
+  ElDivider
 } from 'element-plus'
-import { TrendCharts, Warning, OfficeBuilding, Setting, DocumentChecked, Moon } from '@element-plus/icons-vue'
+import { TrendCharts, Warning, OfficeBuilding, Document, Tickets, Download, DocumentChecked, Moon } from '@element-plus/icons-vue'
 import HealthGauge from '@/components/HealthGauge.vue'
 import RiskBadge from '@/components/RiskBadge.vue'
 import MetricCard from '@/components/MetricCard.vue'
@@ -26,6 +27,13 @@ import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import { useCompanyStore } from '@/stores/company'
 import { analysisApi } from '@/api/analysis'
 import { esgApi } from '@/api/esg'
+import { reportApi } from '@/api/report'
+
+// 导出状态管理
+const exporting = reactive({
+  report: false,
+  excel: false
+})
 
 const companyStore = useCompanyStore()
 
@@ -116,6 +124,61 @@ const goToChat = (question: string) => {
   window.open(`/chat?q=${encodedQuestion}`, '_blank')
 }
 
+// 导出诊断报告（PDF）
+const exportDiagnosticReport = async () => {
+  exporting.report = true
+  try {
+    const companyName = companyStore.getCompanyByCode(selectedCompanyCode.value)?.company_name || '公司'
+    const date = new Date().toISOString().split('T')[0]
+
+    // 调用后端API生成PDF报告
+    await reportApi.exportFinancialPDF(
+      selectedCompanyCode.value,
+      `${companyName}_诊断报告_${date}.pdf`
+    )
+
+    ElMessage.success({
+      message: `${companyName}诊断报告已生成`,
+      duration: 2000,
+      showClose: true
+    })
+
+    console.log(`PDF报告已生成: ${companyName}_诊断报告_${date}.pdf`)
+  } catch (error: any) {
+    console.error('导出报告失败:', error)
+    ElMessage.error({
+      message: error.response?.data?.detail || '报告生成失败，请稍后重试',
+      duration: 3000,
+      showClose: true
+    })
+  } finally {
+    exporting.report = false
+  }
+}
+
+// 导出财务数据（Excel）
+const exportFinancialData = async () => {
+  exporting.excel = true
+  try {
+    const companyName = companyStore.getCompanyByCode(selectedCompanyCode.value)?.company_name || '公司'
+    const date = new Date().toISOString().split('T')[0]
+
+    // 调用后端API导出Excel
+    await reportApi.exportFinancialExcel(
+      selectedCompanyCode.value,
+      `${companyName}_财务数据_${date}.xlsx`
+    )
+
+    ElMessage.success(`${companyName}财务数据已导出`)
+    console.log(`Excel已导出: ${companyName}_财务数据_${date}.xlsx`)
+  } catch (error: any) {
+    console.error('导出失败:', error)
+    ElMessage.error(error.response?.data?.detail || '导出失败，请稍后重试')
+  } finally {
+    exporting.excel = false
+  }
+}
+
 onMounted(() => {
   // 默认选择第一家公司
   if (companyStore.companies.length > 0) {
@@ -192,20 +255,39 @@ function getIndustryRanking(healthScore: number): string {
         <el-card class="actions-card" v-if="companyData">
           <template #header>
             <div class="card-title">
-              <el-icon><Setting /></el-icon>
+              <el-icon><Download /></el-icon>
               <span>快捷操作</span>
             </div>
           </template>
 
           <div class="action-buttons">
-            <el-button type="primary" link @click="goToChat('帮我分析' + companyStore.getCompanyByCode(selectedCompanyCode)?.company_name + '的财务状况')">
-              财务分析
+            <!-- 主操作：导出诊断报告 -->
+            <el-button
+              type="primary"
+              @click="exportDiagnosticReport"
+              :loading="exporting.report"
+              :disabled="exporting.report"
+              size="large"
+              block
+            >
+              <el-icon><Document /></el-icon>
+              <span>导出诊断报告</span>
             </el-button>
-            <el-button link @click="goToChat('对比' + companyStore.getCompanyByCode(selectedCompanyCode)?.company_name + '与行业龙头')">
-              行业对标
-            </el-button>
-            <el-button link @click="goToChat('给出' + companyStore.getCompanyByCode(selectedCompanyCode)?.company_name + '的战略优化建议')">
-              战略建议
+
+            <el-divider style="margin: 12px 0;" />
+
+            <!-- 次要操作 -->
+            <el-button
+              link
+              @click="exportFinancialData"
+              :loading="exporting.excel"
+              :disabled="exporting.excel"
+            >
+              <el-icon><Tickets /></el-icon>
+              <div class="button-content">
+                <span class="button-title">导出财务数据</span>
+                <span class="button-desc">Excel格式，含完整历史数据</span>
+              </div>
             </el-button>
           </div>
         </el-card>
@@ -660,8 +742,98 @@ function getIndustryRanking(healthScore: number): string {
     .action-buttons {
       display: flex;
       flex-direction: column;
-      gap: var(--spacing-xs);
+      gap: 12px;
+
+      // 主按钮样式
+      .el-button--primary {
+        height: 48px;
+        font-size: 15px;
+        font-weight: 500;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(64, 158, 255, 0.25);
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+
+        .el-icon {
+          font-size: 18px;
+        }
+
+        &:hover:not(:disabled) {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 16px rgba(64, 158, 255, 0.35);
+        }
+
+        &:active:not(:disabled) {
+          transform: translateY(0);
+        }
+      }
+
+      // 次要按钮样式
+      .el-button--link {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 10px 12px;
+        height: auto;
+        border-radius: 6px;
+        color: var(--el-text-color-regular);
+        transition: all 0.2s ease;
+        width: 100%;
+
+        &:hover {
+          color: var(--el-color-primary);
+          background: var(--el-fill-color-light);
+        }
+
+        .el-icon {
+          margin-right: 10px;
+          font-size: 16px;
+          color: var(--el-text-color-secondary);
+        }
+
+        .button-content {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 2px;
+          flex: 1;
+
+          .button-title {
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.4;
+          }
+
+          .button-desc {
+            font-size: 12px;
+            color: var(--el-text-color-secondary);
+            line-height: 1.3;
+          }
+        }
+      }
+
+      // 分割线
+      .el-divider {
+        margin: 0;
+      }
     }
+  }
+
+  // 加载状态动画
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.6;
+    }
+  }
+
+  :deep(.el-button.is-loading) {
+    animation: pulse 1.5s ease-in-out infinite;
   }
 
   .diagnostic-content {

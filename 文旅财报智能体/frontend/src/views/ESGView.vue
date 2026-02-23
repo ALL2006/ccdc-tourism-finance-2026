@@ -158,11 +158,11 @@
             <el-table-column prop="unit" label="单位" width="80" />
             <el-table-column prop="score" label="得分" width="80">
               <template #default="scope">
-                <td :style="{ color: getScoreColor(row.score) }">
-                  {{ row.value }}{{ row.unit }}
-                </td>
-                <td>{{ row.score }}分</td>
+                <span :style="{ color: getScoreColor(scope.row.score) }">
+                  {{ scope.row.score }}分
+                </span>
               </template>
+            </el-table-column>
           </el-table>
         </el-card>
       </el-col>
@@ -181,11 +181,11 @@
             <el-table-column prop="unit" label="单位" width="80" />
             <el-table-column prop="score" label="得分" width="80">
               <template #default="scope">
-                <td :style="{ color: getScoreColor(row.score) }">
-                  {{ row.value }}{{ row.unit }}
-                </td>
-                <td>{{ row.score }}分</td>
+                <span :style="{ color: getScoreColor(scope.row.score) }">
+                  {{ scope.row.score }}分
+                </span>
               </template>
+            </el-table-column>
           </el-table>
         </el-card>
       </el-col>
@@ -204,11 +204,11 @@
             <el-table-column prop="unit" label="单位" width="80" />
             <el-table-column prop="score" label="得分" width="80">
               <template #default="scope">
-                <td :style="{ color: getScoreColor(row.score) }">
-                  {{ row.value }}{{ row.unit }}
-                </td>
-                <td>{{ row.score }}分</td>
+                <span :style="{ color: getScoreColor(scope.row.score) }">
+                  {{ scope.row.score }}分
+                </span>
               </template>
+            </el-table-column>
           </el-table>
         </el-card>
       </el-col>

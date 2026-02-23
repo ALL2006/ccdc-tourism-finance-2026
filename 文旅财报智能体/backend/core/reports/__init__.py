@@ -1,9 +1,9 @@
 """
-ESG报告生成包
-
-提供专业的ESG分析报告生成功能。
+报告生成模块
+用于生成PDF报告和Excel数据导出
 """
 
-from .esg_report_generator import ESGReportGenerator
+from .pdf_generator import PDFReportGenerator
+from .excel_generator import ExcelReportGenerator
 
-__all__ = ["ESGReportGenerator"]
+__all__ = ['PDFReportGenerator', 'ExcelReportGenerator']

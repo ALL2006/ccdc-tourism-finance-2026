@@ -9,6 +9,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   timestamp: string
+  agent?: string // 处理该消息的Agent类型: finance | market | unknown
 }
 
 /**

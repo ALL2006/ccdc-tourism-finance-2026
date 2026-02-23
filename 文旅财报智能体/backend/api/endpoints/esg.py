@@ -94,7 +94,9 @@ def get_analyzer(use_real_collector: bool = False) -> ESGAnalyzer:
     """
     global _analyzer
     if _analyzer is None or use_real_collector:
-        _analyzer = ESGAnalyzer(use_real_collector=use_real_collector)
+        # 使用配置模块中的正确数据库路径
+        from data.config import get_db_path
+        _analyzer = ESGAnalyzer(db_path=get_db_path(), use_real_collector=use_real_collector)
     return _analyzer
 
 

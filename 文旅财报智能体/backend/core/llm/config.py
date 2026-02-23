@@ -1,13 +1,13 @@
 """
 LLM配置模块
 
-配置智谱AI GLM-4模型，提供统一的LLM客户端接口。
-支持Function Calling进行工具调用。
+配置DeepSeek模型，提供统一的LLM客户端接口。
+DeepSeek使用OpenAI兼容的API格式。
 """
 
 import os
 from typing import Optional, List, Any
-from zhipuai import ZhipuAI
+from openai import OpenAI
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -16,26 +16,30 @@ load_dotenv()
 class LLMConfig:
     """LLM配置类"""
 
-    # 模型配置
-    MODEL_NAME = "glm-4-flash"  # 或 "glm-4-plus"
-    API_KEY = os.getenv("ZHIPUAI_API_KEY")
+    # 模型配置 - DeepSeek
+    MODEL_NAME = "deepseek-chat"  # DeepSeek模型
+    API_KEY = os.getenv("DEEPSEEK_API_KEY") or "sk-806018df625e4de1a43a74bba5a7e931"
+    BASE_URL = "https://api.deepseek.com/v1"  # DeepSeek API地址
     TEMPERATURE = 0.7
     MAX_TOKENS = 2000
 
     @classmethod
-    def get_client(cls) -> ZhipuAI:
+    def get_client(cls) -> OpenAI:
         """
         获取LLM客户端
 
         Returns:
-            ZhipuAI: 智谱AI客户端实例
+            OpenAI: OpenAI兼容客户端实例
 
         Raises:
             ValueError: 当API密钥未配置时
         """
         if not cls.API_KEY:
-            raise ValueError("ZHIPUAI_API_KEY not found in environment")
-        return ZhipuAI(api_key=cls.API_KEY)
+            raise ValueError("DEEPSEEK_API_KEY not found in environment")
+        return OpenAI(
+            api_key=cls.API_KEY,
+            base_url=cls.BASE_URL
+        )
 
     @classmethod
     def chat(

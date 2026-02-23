@@ -24,6 +24,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/RegulatorView.vue'),
     meta: { title: '监管机构监控' }
   },
+  {
+    path: '/data',
+    name: 'Data',
+    component: () => import('@/views/DataView.vue'),
+    meta: { title: '数据资产中心' }
+  },
   // 保留原有路由作为子页面访问（不在导航中显示）
   {
     path: '/analysis',

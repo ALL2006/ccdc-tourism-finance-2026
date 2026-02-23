@@ -1,0 +1,52 @@
+{
+  "companies": [
+    {
+      "stock_code": "sz000069",
+      "company_name": "华侨城A",
+      "company_type": "文化娱乐",
+      "industry": "文化旅游"
+    },
+    {
+      "stock_code": "sz300144",
+      "company_name": "宋城演艺",
+      "company_type": "文化娱乐",
+      "industry": "文化旅游"
+    },
+    {
+      "stock_code": "sh601888",
+      "company_name": "中国中免",
+      "company_type": "旅行社",
+      "industry": "文化旅游"
+    },
+    {
+      "stock_code": "sh600138",
+      "company_name": "中青旅",
+      "company_type": "旅行社",
+      "industry": "文化旅游"
+    },
+    {
+      "stock_code": "sz002059",
+      "company_name": "云南旅游",
+      "company_type": "景点旅游",
+      "industry": "文化旅游"
+    },
+    {
+      "stock_code": "sz000888",
+      "company_name": "峨眉山A",
+      "company_type": "景点旅游",
+      "industry": "文化旅游"
+    },
+    {
+      "stock_code": "sh600054",
+      "company_name": "黄山旅游",
+      "company_type": "景点旅游",
+      "industry": "文化旅游"
+    },
+    {
+      "stock_code": "sh600754",
+      "company_name": "锦江酒店",
+      "company_type": "酒店餐饮",
+      "industry": "文化旅游"
+    }
+  ]
+}

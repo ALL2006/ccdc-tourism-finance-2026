@@ -60,12 +60,12 @@ class FinanceRepository:
         >>> data = repo.get_company_data("sh600054")
     """
 
-    def __init__(self, db_path: str = "data/database/tourism_finance.db"):
+    def __init__(self, db_path: str = None):
         """
         初始化数据仓库
 
         Args:
-            db_path: 数据库文件路径（默认：data/database/tourism_finance.db）
+            db_path: 数据库文件路径（默认使用配置模块中的路径）
         """
         if db_path is None:
             from data.config import get_db_path

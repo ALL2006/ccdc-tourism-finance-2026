@@ -61,8 +61,13 @@ const companyStats = computed(() => {
     healthLevel: financial.health_level || 'unknown',
     riskLevel: risk.risk_level || 'unknown',
     riskCount: risk.risk_count || 0,
-    revenue: financial.profitability?.revenue || 0,
-    revenueGrowth: financial.growth?.revenue_growth || 0
+    revenue: financial.revenue || 0,
+    revenueGrowth: financial.growth?.revenue_growth || 0,
+    netProfit: financial.net_profit || 0,
+    debtRatio: financial.solvency?.debt_ratio || 0,
+    currentRatio: financial.solvency?.current_ratio || 0,
+    roe: financial.profitability?.roe || 0,
+    roa: financial.profitability?.roa || 0
   }
 })
 
@@ -409,12 +414,12 @@ function getIndustryRanking(healthScore: number): string {
                       <div class="diagnosis-item">
                         <span class="diagnosis-label">偿债能力</span>
                         <div class="diagnosis-result">
-                          <span v-if="companyData?.financial?.profitability">
-                            资产负债率: {{ companyData.financial.profitability.debt_to_asset_ratio?.toFixed(2) }}%
+                          <span v-if="companyData?.financial?.solvency">
+                            资产负债率: {{ companyData.financial.solvency.debt_ratio?.toFixed(2) }}%
                             <el-tag
-                              :type="parseFloat(companyData.financial.profitability.debt_to_asset_ratio) < 61 ? 'success' : 'warning'"
+                              :type="parseFloat(companyData.financial.solvency.debt_ratio) < 61 ? 'success' : 'warning'"
                             >
-                              {{ parseFloat(companyData.financial.profitability.debt_to_asset_ratio) < 61 ? '健康' : '偏高' }}
+                              {{ parseFloat(companyData.financial.solvency.debt_ratio) < 61 ? '健康' : '偏高' }}
                             </el-tag>
                           </span>
                         </div>
@@ -523,7 +528,7 @@ function getIndustryRanking(healthScore: number): string {
                     </div>
                     <div class="benchmark-item">
                       <span class="benchmark-label">资产负债率</span>
-                      <span class="benchmark-value">{{ companyData?.financial?.profitability?.debt_to_asset_ratio?.toFixed(2) }}%</span>
+                      <span class="benchmark-value">{{ companyData?.financial?.solvency?.debt_ratio?.toFixed(2) }}%</span>
                       <span class="benchmark-baseline">行业基准: 61%</span>
                     </div>
                   </div>

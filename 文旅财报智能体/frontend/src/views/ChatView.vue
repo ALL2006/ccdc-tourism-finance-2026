@@ -1,55 +1,86 @@
 <script setup lang="ts">
-import { ref, nextTick, onMounted } from 'vue'
+import { ref, nextTick, onMounted, computed } from 'vue'
 import {
-  ElRow,
-  ElCol,
   ElInput,
   ElButton,
   ElCard,
   ElTag,
   ElEmpty,
   ElMessage,
-  ElScrollbar
+  ElScrollbar,
+  ElIcon
 } from 'element-plus'
-import { ArrowLeft, Delete, Position, Loading } from '@element-plus/icons-vue'
+import { ArrowLeft, Plus, Position, Loading, ChatDotRound } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
-import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import { chatApi, type ChatMessage } from '@/api/chat'
+import MarkdownIt from 'markdown-it'
 
 const router = useRouter()
 const messages = ref<ChatMessage[]>([])
 const inputMessage = ref('')
-const loading = ref(false)
 const sending = ref(false)
 const chatScrollRef = ref<InstanceType<typeof ElScrollbar>>()
 const sessionId = ref<string>('')
+const currentAgent = ref<string>('')
+const showQuickQuestions = ref(true)
 
-// 快捷问题列表
+// Markdown渲染器
+const md = new MarkdownIt({
+  html: false,
+  linkify: true,
+  typographer: true,
+  breaks: true
+})
+
+// 快捷问题
 const quickQuestions = [
-  '哪家公司的健康度最高？',
-  '对比黄山和峨眉山的财务表现',
-  '有哪些公司存在高风险？',
-  '疫情后哪些公司恢复最快？',
-  '列出营收增长超过10%的公司'
+  { text: '黄山旅游的ROE是多少？', type: 'finance' },
+  { text: '峨眉山最近的股价走势？', type: 'market' },
+  { text: '哪家公司健康度最高？', type: 'finance' },
+  { text: '对比黄山和峨眉山的净利润', type: 'finance' },
+  { text: '中青旅的ESG表现如何？', type: 'finance' },
+  { text: '疫情后哪些公司恢复最快？', type: 'finance' }
 ]
 
-// 初始化欢迎消息
+// 计算当前Agent信息
+const currentAgentInfo = computed(() => {
+  if (!currentAgent.value) return null
+  const info: Record<string, { name: string; color: string }> = {
+    finance: { name: '财务分析', color: '#52c41a' },
+    market: { name: '行情分析', color: '#1890ff' },
+    router: { name: '分析中', color: '#faad14' }
+  }
+  return info[currentAgent.value] || null
+})
+
+// 欢迎消息
+const welcomeMessage = `您好！我是文旅财报智能体，可以为您解答文旅企业的财务和行情问题。
+
+**支持的查询类型：**
+- 财务指标：营收、利润、ROE、ROA、负债率等
+- 健康度评分：综合评估企业经营状况
+- ESG分析：环境、社会、治理表现
+- 行情数据：股价走势、成交量、涨跌幅
+
+您可以直接用自然语言提问，例如："黄山旅游的财务表现如何？"`
+
+// 初始化
 onMounted(() => {
-  // 从 localStorage 恢复会话 ID
   const savedSessionId = localStorage.getItem('chat_session_id')
   if (savedSessionId) {
     sessionId.value = savedSessionId
   }
-  addMessage('assistant', '您好！我是文旅企业运营数据智能体，您可以问我关于文旅企业财务分析的任何问题。比如："黄山旅游2024年的营收是多少？"')
+  addMessage('assistant', welcomeMessage)
 })
 
-// 添加消息到聊天记录
-const addMessage = (role: 'user' | 'assistant', content: string) => {
+// 添加消息
+const addMessage = (role: 'user' | 'assistant', content: string, agent?: string) => {
   messages.value.push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,  // 修复：确保 ID 是纯数字字符串
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
     role,
     content,
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    agent
   })
   scrollToBottom()
 }
@@ -63,378 +94,594 @@ const scrollToBottom = async () => {
   }
 }
 
+// 渲染Markdown
+const renderMarkdown = (content: string) => {
+  return md.render(content)
+}
+
 // 发送消息
 const sendMessage = async (message?: string | Event) => {
-  // 防止 Event 对象被当作消息传递
   let msg = ''
   if (typeof message === 'string') {
     msg = message.trim()
   } else if (!message) {
     msg = inputMessage.value.trim()
   }
-  // 如果 message 是 Event 对象或其他类型，忽略它，使用 inputMessage.value
 
-  if (!msg) return
+  if (!msg || sending.value) return
+
+  // 隐藏快捷问题
+  showQuickQuestions.value = false
 
   // 添加用户消息
-  console.log('[Chat] 发送消息:', msg)
-  console.log('[Chat] 消息类型:', 'user')
-  console.log('[Chat] 输入框内容:', inputMessage.value)
-  console.log('[Chat] 消息长度:', msg?.length)
   addMessage('user', msg)
   inputMessage.value = ''
   sending.value = true
+  currentAgent.value = 'router'
 
   try {
-    console.log('[Chat] 准备发送API请求...')
     const response = await chatApi.sendMessage({
       message: msg,
       session_id: sessionId.value || undefined
     })
-    console.log('[Chat] 收到完整响应:', response)
-    console.log('[Chat] 响应.reply:', response.reply)
-    console.log('[Chat] 响应.session_id:', response.session_id)
 
-    // 保存返回的 session_id
     if (response.session_id) {
       sessionId.value = response.session_id
       localStorage.setItem('chat_session_id', response.session_id)
     }
 
-    console.log('[Chat] 准备添加助手消息...')
-    addMessage('assistant', response.reply)
+    // 检测Agent类型
+    let detectedAgent = 'finance'
+    if (response.reply.includes('股价') || response.reply.includes('行情') ||
+        response.reply.includes('收盘') || response.reply.includes('涨跌') ||
+        response.reply.includes('成交量') || response.reply.includes('K线')) {
+      detectedAgent = 'market'
+    } else if (response.reply.includes('可以为您解答以下两类问题')) {
+      detectedAgent = 'unknown'
+    }
+
+    currentAgent.value = detectedAgent
+    addMessage('assistant', response.reply, detectedAgent)
+
   } catch (error) {
     console.error('[Chat] API请求失败:', error)
-    console.error('[Chat] 错误详情:', error)
     ElMessage.error('发送消息失败，请稍后重试')
   } finally {
-    console.log('[Chat] finally 块, sending.value = false')
     sending.value = false
+    setTimeout(() => {
+      currentAgent.value = ''
+    }, 2000)
   }
 }
 
-// 处理回车发送
+// 回车发送
 const handleKeyPress = (e: KeyboardEvent) => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault()
-    sendMessage(inputMessage.value) // 显式传递输入内容，防止 Event 对象传递
+    sendMessage(inputMessage.value)
   }
 }
 
-// 清除对话
-const clearChat = () => {
+// 新建对话
+const newChat = () => {
   messages.value = []
   sessionId.value = ''
   localStorage.removeItem('chat_session_id')
-  addMessage('assistant', '对话已清除，您可以重新提问。')
+  showQuickQuestions.value = true
+  addMessage('assistant', welcomeMessage)
+  ElMessage.success('已创建新对话')
 }
 
-// 返回首页
+// 返回
 const goBack = () => {
-  router.push('/')
+  router.push('/investor')
 }
 
 // 快捷问题点击
 const handleQuickQuestion = (question: string) => {
   sendMessage(question)
 }
+
+// 获取问题类型颜色
+const getQuestionTypeColor = (type: string) => {
+  return type === 'market' ? '#1890ff' : '#52c41a'
+}
 </script>
 
 <template>
-  <div class="chat-view fade-in">
-    <!-- 页面头部 -->
-    <div class="page-header">
-      <ElButton :icon="ArrowLeft" @click="goBack">返回</ElButton>
-      <h2 class="page-title">智能问数</h2>
-      <ElButton :icon="Delete" @click="clearChat" style="margin-left: auto">清除对话</ElButton>
+  <div class="chat-view">
+    <!-- 顶部导航栏 -->
+    <div class="chat-header">
+      <div class="header-left">
+        <ElButton text @click="goBack">
+          <ElIcon><ArrowLeft /></ElIcon>
+          返回
+        </ElButton>
+      </div>
+      <div class="header-center">
+        <ElIcon class="chat-icon"><ChatDotRound /></ElIcon>
+        <span class="title">智能问数</span>
+        <ElTag v-if="currentAgent && sending" :color="currentAgentInfo?.color" effect="light" size="small">
+          {{ currentAgentInfo?.name }}
+        </ElTag>
+      </div>
+      <div class="header-right">
+        <ElButton type="primary" plain @click="newChat">
+          <ElIcon><Plus /></ElIcon>
+          新对话
+        </ElButton>
+      </div>
     </div>
 
-    <ElRow :gutter="16" class="chat-container">
-      <!-- 左侧：聊天区域 -->
-      <ElCol :xs="24" :md="16" class="chat-col">
-        <ElCard class="chat-card" shadow="never">
-          <!-- 消息列表 -->
-          <ElScrollbar ref="chatScrollRef" class="messages-container">
-            <div v-if="messages.length === 0" class="empty-state">
-              <ElEmpty description="开始对话吧！" :image-size="100" />
-            </div>
-            <div v-else class="messages-list">
-              <div
-                v-for="message in messages"
-                :key="message.id"
-                :class="['message-item', `message-${message.role}`]"
-              >
-                <div class="message-avatar">
-                  <span v-if="message.role === 'assistant'" class="avatar-assistant">AI</span>
-                  <span v-else class="avatar-user">我</span>
-                </div>
-                <div class="message-content">
-                  <div class="message-text">{{ message.content }}</div>
-                  <div class="message-time">
-                    {{ new Date(message.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) }}
-                  </div>
-                </div>
-              </div>
-              <!-- 加载中状态 -->
-              <div v-if="sending" class="message-item message-assistant">
-                <div class="message-avatar">
-                  <span class="avatar-assistant">AI</span>
-                </div>
-                <div class="message-content">
-                  <div class="message-loading">
-                    <ElIcon class="is-loading"><Loading /></ElIcon>
-                    <span>正在思考...</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </ElScrollbar>
-
-          <!-- 输入区域 -->
-          <div class="input-container">
-            <ElInput
-              v-model="inputMessage"
-              type="textarea"
-              :rows="2"
-              placeholder="请输入您的问题..."
-              :disabled="sending"
-              @keydown="handleKeyPress"
-            />
-            <ElButton
-              type="primary"
-              :icon="Position"
-              :loading="sending"
-              :disabled="!inputMessage.trim()"
-              @click="sendMessage(inputMessage)"
-              class="send-button"
-            >
-              发送
-            </ElButton>
-          </div>
-        </ElCard>
-      </ElCol>
-
-      <!-- 右侧：快捷问题 -->
-      <ElCol :xs="24" :md="8" class="quick-col">
-        <ElCard class="quick-card" shadow="never">
-          <template #header>
-            <span class="card-title">快捷问题</span>
-          </template>
-          <div class="quick-questions">
-            <div
-              v-for="(question, index) in quickQuestions"
+    <!-- 主聊天区域 -->
+    <div class="chat-main">
+      <!-- 快捷问题区域 -->
+      <transition name="slide-down">
+        <div v-if="showQuickQuestions && messages.length <= 1" class="quick-questions-bar">
+          <div class="quick-title">试试这些问题：</div>
+          <div class="quick-tags">
+            <ElTag
+              v-for="(q, index) in quickQuestions"
               :key="index"
-              class="quick-question-item"
-              @click="handleQuickQuestion(question)"
+              :color="getQuestionTypeColor(q.type)"
+              effect="plain"
+              class="quick-tag"
+              @click="handleQuickQuestion(q.text)"
             >
-              {{ question }}
-            </div>
+              {{ q.text }}
+            </ElTag>
           </div>
-        </ElCard>
+        </div>
+      </transition>
 
-        <!-- 使用提示 -->
-        <ElCard class="tips-card" shadow="never">
-          <template #header>
-            <span class="card-title">使用提示</span>
-          </template>
-          <div class="tips-content">
-            <p>您可以询问以下类型的问题：</p>
-            <ul>
-              <li>单公司查询：黄山旅游的营收是多少？</li>
-              <li>多公司对比：对比黄山和峨眉山的净利润</li>
-              <li>筛选查询：有哪些公司现金流为负？</li>
-              <li>文旅特色：疫情后哪些公司恢复最快？</li>
-            </ul>
+      <!-- 消息列表 -->
+      <ElScrollbar ref="chatScrollRef" class="messages-container">
+        <div v-if="messages.length === 0" class="empty-state">
+          <ElEmpty description="开始对话吧！" :image-size="120" />
+        </div>
+        <div v-else class="messages-list">
+          <div
+            v-for="message in messages"
+            :key="message.id"
+            :class="['message-item', `message-${message.role}`]"
+          >
+            <!-- 用户头像 -->
+            <div v-if="message.role === 'user'" class="avatar user-avatar">我</div>
+
+            <!-- 消息内容 -->
+            <div class="message-body">
+              <!-- Agent标签 -->
+              <div v-if="message.role === 'assistant' && message.agent && message.agent !== 'unknown'" class="agent-badge">
+                <span class="agent-dot" :style="{ background: message.agent === 'market' ? '#1890ff' : '#52c41a' }"></span>
+                {{ message.agent === 'market' ? '行情分析' : '财务分析' }}
+              </div>
+
+              <!-- Markdown内容 -->
+              <div
+                v-if="message.role === 'assistant'"
+                class="message-content assistant-content"
+                v-html="renderMarkdown(message.content)"
+              ></div>
+              <div v-else class="message-content user-content">
+                {{ message.content }}
+              </div>
+
+              <!-- 时间 -->
+              <div class="message-time">
+                {{ new Date(message.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) }}
+              </div>
+            </div>
+
+            <!-- AI头像 -->
+            <div v-if="message.role === 'assistant'" class="avatar ai-avatar">AI</div>
           </div>
-        </ElCard>
-      </ElCol>
-    </ElRow>
+
+          <!-- 加载中 -->
+          <div v-if="sending" class="message-item message-assistant">
+            <div class="message-body">
+              <div class="thinking-indicator">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="thinking-text">正在{{ currentAgentInfo?.name || '思考' }}...</span>
+              </div>
+            </div>
+            <div class="avatar ai-avatar">AI</div>
+          </div>
+        </div>
+      </ElScrollbar>
+
+      <!-- 输入区域 -->
+      <div class="input-area">
+        <div class="input-wrapper">
+          <ElInput
+            v-model="inputMessage"
+            type="textarea"
+            :rows="1"
+            :autosize="{ minRows: 1, maxRows: 4 }"
+            placeholder="输入您的问题，按Enter发送..."
+            :disabled="sending"
+            @keydown="handleKeyPress"
+            class="chat-input"
+          />
+          <ElButton
+            type="primary"
+            :icon="Position"
+            circle
+            :loading="sending"
+            :disabled="!inputMessage.trim()"
+            @click="sendMessage(inputMessage)"
+            class="send-btn"
+          />
+        </div>
+        <div class="input-hint">
+          支持：财务分析 · 行情查询 · 公司对比 · ESG评分
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped lang="scss">
 .chat-view {
-  .page-header {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f7fa;
+}
+
+// 顶部导航
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e8e8e8;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+
+  .header-center {
     display: flex;
     align-items: center;
-    margin-bottom: var(--spacing-lg);
+    gap: 8px;
 
-    .page-title {
-      font-size: 20px;
+    .chat-icon {
+      font-size: 24px;
+      color: #1890ff;
+    }
+
+    .title {
+      font-size: 18px;
       font-weight: 600;
-      color: var(--text-primary);
-      margin: 0 0 0 var(--spacing-md);
+      color: #1a1a1a;
     }
   }
+}
 
-  .chat-container {
-    .chat-col {
-      margin-bottom: var(--spacing-md);
-    }
+// 主聊天区域
+.chat-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  background: #fff;
+  margin-top: 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+// 快捷问题
+.quick-questions-bar {
+  padding: 16px 24px;
+  border-bottom: 1px solid #f0f0f0;
+  background: #fafafa;
+
+  .quick-title {
+    font-size: 13px;
+    color: #8c8c8c;
+    margin-bottom: 12px;
   }
 
-  .chat-card {
-    height: calc(100vh - 180px);
+  .quick-tags {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 8px;
 
-    :deep(.el-card__body) {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      padding: 0;
-      overflow: hidden;
+    .quick-tag {
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      color: #fff;
+      font-size: 13px;
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
     }
+  }
+}
 
-    .messages-container {
+// 消息容器
+.messages-container {
+  flex: 1;
+  padding: 24px;
+
+  .messages-list {
+    .message-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+
+      &.message-user {
+        flex-direction: row-reverse;
+
+        .message-body {
+          align-items: flex-end;
+        }
+      }
+
+      &.message-assistant {
+        .message-body {
+          align-items: flex-start;
+        }
+      }
+    }
+  }
+}
+
+// 头像
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+
+  &.user-avatar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+  }
+
+  &.ai-avatar {
+    background: linear-gradient(135deg, #1890ff 0%, #52c41a 100%);
+    color: #fff;
+  }
+}
+
+// 消息体
+.message-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 70%;
+}
+
+// Agent标签
+.agent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #8c8c8c;
+  padding: 2px 8px;
+  background: #f5f5f5;
+  border-radius: 10px;
+  width: fit-content;
+
+  .agent-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+}
+
+// 消息内容
+.message-content {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.7;
+
+  &.user-content {
+    background: linear-gradient(135deg, #1890ff 0%, #36cfc9 100%);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  &.assistant-content {
+    background: #f5f5f5;
+    color: #1a1a1a;
+    border-bottom-left-radius: 4px;
+  }
+}
+
+// 消息时间
+.message-time {
+  font-size: 11px;
+  color: #bfbfbf;
+}
+
+// 思考动画
+.thinking-indicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+  background: #f5f5f5;
+  border-radius: 12px;
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    background: #1890ff;
+    border-radius: 50%;
+    animation: bounce 1.4s ease-in-out infinite both;
+
+    &:nth-child(1) { animation-delay: -0.32s; }
+    &:nth-child(2) { animation-delay: -0.16s; }
+    &:nth-child(3) { animation-delay: 0s; }
+  }
+
+  .thinking-text {
+    margin-left: 8px;
+    color: #8c8c8c;
+    font-size: 13px;
+  }
+}
+
+@keyframes bounce {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+// 输入区域
+.input-area {
+  padding: 16px 24px;
+  border-top: 1px solid #f0f0f0;
+  background: #fff;
+
+  .input-wrapper {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+
+    .chat-input {
       flex: 1;
-      padding: var(--spacing-md);
 
-      .messages-list {
-        .message-item {
-          display: flex;
-          gap: var(--spacing-sm);
-          margin-bottom: var(--spacing-md);
+      :deep(.el-textarea__inner) {
+        border-radius: 20px;
+        padding: 10px 16px;
+        font-size: 14px;
+        resize: none;
+        border: 1px solid #e8e8e8;
 
-          &.message-user {
-            flex-direction: row-reverse;
-
-            .message-content {
-              align-items: flex-end;
-            }
-          }
-
-          .message-avatar {
-            flex-shrink: 0;
-
-            .avatar-assistant,
-            .avatar-user {
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              width: 36px;
-              height: 36px;
-              border-radius: 50%;
-              font-size: 12px;
-              font-weight: 600;
-            }
-
-            .avatar-assistant {
-              background: linear-gradient(135deg, #1890ff 0%, #52c41a 100%);
-              color: white;
-            }
-
-            .avatar-user {
-              background-color: var(--el-color-primary);
-              color: white;
-            }
-          }
-
-          .message-content {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            max-width: 70%;
-
-            .message-text {
-              padding: var(--spacing-sm) var(--spacing-md);
-              border-radius: var(--border-radius-md);
-              font-size: 14px;
-              line-height: 1.6;
-              white-space: pre-wrap;
-              word-break: break-word;
-            }
-
-            .message-time {
-              font-size: 12px;
-              color: var(--text-placeholder);
-            }
-
-            .message-loading {
-              display: flex;
-              align-items: center;
-              gap: var(--spacing-xs);
-              padding: var(--spacing-sm) var(--spacing-md);
-              color: var(--text-secondary);
-            }
-          }
-
-          &.message-assistant .message-text {
-            background-color: var(--bg-color);
-            color: var(--text-primary);
-          }
-
-          &.message-user .message-text {
-            background-color: var(--el-color-primary);
-            color: white;
-          }
+        &:focus {
+          border-color: #1890ff;
+          box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.1);
         }
       }
     }
 
-    .input-container {
-      display: flex;
-      gap: var(--spacing-sm);
-      padding: var(--spacing-md);
-      border-top: 1px solid var(--border-lighter);
-
-      .send-button {
-        align-self: flex-end;
-      }
+    .send-btn {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
     }
   }
 
-  .quick-card,
-  .tips-card {
-    margin-bottom: var(--spacing-md);
+  .input-hint {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #bfbfbf;
+    text-align: center;
+  }
+}
 
-    .card-title {
-      font-size: 16px;
+// 过渡动画
+.slide-down-enter-active,
+.slide-down-leave-active {
+  transition: all 0.3s ease;
+}
+
+.slide-down-enter-from,
+.slide-down-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+// Markdown样式
+.message-content.assistant-content {
+  :deep(h1), :deep(h2), :deep(h3) {
+    margin: 16px 0 8px 0;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  :deep(h1) { font-size: 18px; }
+  :deep(h2) { font-size: 16px; }
+  :deep(h3) { font-size: 15px; }
+
+  :deep(p) {
+    margin: 8px 0;
+  }
+
+  :deep(strong) {
+    font-weight: 600;
+    color: #1890ff;
+  }
+
+  :deep(ul), :deep(ol) {
+    margin: 8px 0;
+    padding-left: 20px;
+
+    li {
+      margin: 4px 0;
+    }
+  }
+
+  :deep(table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+
+    th, td {
+      border: 1px solid #e8e8e8;
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #fafafa;
       font-weight: 600;
-      color: var(--text-primary);
+    }
+
+    tr:nth-child(even) {
+      background: #fafafa;
     }
   }
 
-  .quick-questions {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-sm);
-
-    .quick-question-item {
-      padding: var(--spacing-md);
-      background-color: var(--bg-color);
-      border-radius: var(--border-radius-md);
-      font-size: 14px;
-      color: var(--text-regular);
-      cursor: pointer;
-      transition: all 0.2s ease;
-
-      &:hover {
-        background-color: var(--color-tourism-light);
-        color: var(--color-tourism-primary);
-      }
-    }
+  :deep(code) {
+    background: #f0f0f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 13px;
   }
 
-  .tips-content {
-    p {
-      font-size: 14px;
-      color: var(--text-primary);
-      margin: 0 0 var(--spacing-sm) 0;
-      font-weight: 500;
-    }
-
-    ul {
-      margin: 0;
-      padding-left: 20px;
-
-      li {
-        font-size: 13px;
-        color: var(--text-regular);
-        line-height: 1.8;
-        margin-bottom: 4px;
-      }
-    }
+  :deep(blockquote) {
+    border-left: 3px solid #1890ff;
+    padding-left: 12px;
+    margin: 8px 0;
+    color: #8c8c8c;
   }
+
+  :deep(hr) {
+    border: none;
+    border-top: 1px solid #e8e8e8;
+    margin: 16px 0;
+  }
+}
+
+// 空状态
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
 }
 </style>

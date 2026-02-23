@@ -150,15 +150,24 @@ async def get_comparison_data(
             risk = company_result.get("risk", {})
             tourism = company_result.get("tourism", {})
 
+            # 使用 financial 中已包含的 revenue 和 net_profit
+            # financial.details 中已经包含了这些字段（见 financial.py:101-103）
+            revenue = financial.get("revenue", 0)
+            net_profit = financial.get("net_profit", 0)
+
+            # 调试日志
+            logger.info(f"Company {code}: financial keys = {list(financial.keys())[:10]}")
+            logger.info(f"Company {code}: revenue = {revenue}, net_profit = {net_profit}")
+
             companies_data.append(CompanyComparisonData(
                 stock_code=code,
                 company_name=company_info.get("company_name", ""),
                 company_type=company_info.get("company_type", ""),
                 health_score=financial.get("health_score"),
                 health_level=financial.get("health_level"),
-                revenue=financial.get("profitability", {}).get("revenue"),
+                revenue=revenue,  # 从 financial.details 获取
                 revenue_growth=financial.get("growth", {}).get("revenue_growth"),
-                net_profit=financial.get("profitability", {}).get("net_margin"),
+                net_profit=net_profit,  # 从 financial.details 获取
                 roe=financial.get("profitability", {}).get("roe"),
                 risk_level=risk.get("risk_level"),
                 esg_score=company_result.get("esg_score"),
@@ -345,7 +354,9 @@ def build_comparison_data_for_llm(result: dict, stock_codes: List[str], repo) ->
 
             company_name = company_info.get("company_name", code)
             comparison_data[f"{company_name}_健康度"] = f"{financial.get('health_score', 0):.1f}分"
-            comparison_data[f"{company_name}_营收"] = f"{financial.get('profitability', {}).get('revenue', 0) / 100000000:.2f}亿元"
+            # 使用 financial 中的 revenue 字段（已在 financial.py 中添加）
+            revenue = financial.get("revenue", 0)
+            comparison_data[f"{company_name}_营收"] = f"{revenue / 100000000:.2f}亿元" if revenue else "N/A"
             comparison_data[f"{company_name}_营收增长"] = f"{financial.get('growth', {}).get('revenue_growth', 0):.2f}%"
 
     return comparison_data

@@ -62,7 +62,7 @@ const copyText = async (text: string) => {
       <!-- 空状态 -->
       <el-empty
         v-else-if="!loading && !analysis && !error"
-        description="点击"开始AI智能对比"获取AI分析报告"
+        description='点击"开始AI智能对比"获取AI分析报告'
         :image-size="120"
       />
 

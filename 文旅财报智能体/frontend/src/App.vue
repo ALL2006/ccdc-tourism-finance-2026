@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { TrendCharts, OfficeBuilding, Management, DataAnalysis, Fold, Expand } from '@element-plus/icons-vue'
+import { TrendCharts, OfficeBuilding, Management, DataAnalysis, Fold, Expand, Coin } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -32,6 +32,12 @@ const menuItems = [
     icon: Management,
     title: '监管机构',
     subtitle: '行业监控预警'
+  },
+  {
+    path: '/data',
+    icon: Coin,
+    title: '数据资产',
+    subtitle: '数据可视化查看'
   }
 ]
 

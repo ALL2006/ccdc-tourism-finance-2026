@@ -1,37 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref, computed, watch } from 'vue'
+import { onMounted, ref, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  ElRow,
-  ElCol,
-  ElSelect,
-  ElOption,
-  ElButton,
-  ElCard,
-  ElDescriptions,
-  ElDescriptionsItem,
-  ElTable,
-  ElTableColumn,
-  ElEmpty,
-  ElMessage,
-  ElSkeleton,
-  ElDivider,
-  ElAlert
-} from 'element-plus'
-import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
-import HealthGauge from '@/components/HealthGauge.vue'
-import RiskBadge from '@/components/RiskBadge.vue'
-import MetricCard from '@/components/MetricCard.vue'
+import { ElSelect, ElOption, ElButton, ElMessage, ElEmpty, ElTag } from 'element-plus'
+import { Refresh, Calendar } from '@element-plus/icons-vue'
+import TerminalHeader from '@/components/terminal/TerminalHeader.vue'
+import TerminalMetricCard from '@/components/terminal/TerminalMetricCard.vue'
+import TerminalDimensionBar from '@/components/terminal/TerminalDimensionBar.vue'
+import TerminalDetailGrid from '@/components/terminal/TerminalDetailGrid.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
-import EChartComponent from '@/components/EChartComponent.vue'
-import CalculationDetail from '@/components/CalculationDetail.vue'
 import TrendCharts from '@/components/TrendCharts.vue'
 import { useCompanyStore } from '@/stores/company'
 import { useAnalysisStore } from '@/stores/analysis'
 import { analysisApi } from '@/api/analysis'
 import type { HistoryTrendData } from '@/api/types'
-import { formatPercent, formatAmount, formatSign } from '@/utils/format'
-import { getRadarChartOption } from '@/utils/chart'
+import type { MetricGroup } from '@/components/terminal/TerminalDetailGrid.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -49,31 +31,173 @@ const historyTrend = ref<HistoryTrendData>({
   health_scores: []
 })
 
-// 雷达图数据
-const radarChartData = computed<Record<string, number>>(() => {
-  const data = analysisStore.currentAnalysis
-  if (!data) return {}
+// ==================== 年份选择 ====================
+const availableYears = [2024, 2023, 2022, 2021, 2020]
+const selectedYear = ref<number>(2024)
+const reportPeriod = computed(() => `${selectedYear.value}年年报`)
 
-  // 根据财务数据计算各维度得分
+// 趋势图展开状态
+const showTrendChart = ref(false)
+
+// ==================== 渐进式展示状态 ====================
+const showHeader = ref(false)
+const showMetrics = ref(false)
+const visibleMetrics = ref(0)
+const showDimensions = ref(false)
+const showDetails = ref(false)
+const showSummary = ref(false)
+const showTrend = ref(false)
+
+// 开始渐进式展示
+const startProgressiveReveal = async () => {
+  // 重置所有状态
+  showHeader.value = false
+  showMetrics.value = false
+  visibleMetrics.value = 0
+  showDimensions.value = false
+  showDetails.value = false
+  showSummary.value = false
+  showTrend.value = false
+
+  await nextTick()
+
+  // Step 1: 头部
+  setTimeout(() => {
+    showHeader.value = true
+  }, 100)
+
+  // Step 2: 核心指标区域出现
+  setTimeout(() => {
+    showMetrics.value = true
+  }, 300)
+
+  // Step 3: 指标卡片逐个出现
+  const metrics = coreMetrics.value
+  metrics.forEach((_, index) => {
+    setTimeout(() => {
+      visibleMetrics.value = index + 1
+    }, 400 + index * 120)
+  })
+
+  // Step 4: 维度面板
+  setTimeout(() => {
+    showDimensions.value = true
+  }, 400 + metrics.length * 120 + 150)
+
+  // Step 5: 详细指标
+  setTimeout(() => {
+    showDetails.value = true
+  }, 400 + metrics.length * 120 + 300)
+
+  // Step 6: 综合评价
+  setTimeout(() => {
+    showSummary.value = true
+  }, 400 + metrics.length * 120 + 500)
+
+  // Step 7: 历史趋势
+  setTimeout(() => {
+    showTrend.value = true
+  }, 400 + metrics.length * 120 + 700)
+}
+
+// ==================== 计算属性 ====================
+
+const companyInfo = computed(() => {
+  return companyStore.companies.find(c => c.stock_code === selectedStockCode.value)
+})
+
+const listedYears = computed(() => {
+  const code = selectedStockCode.value
+  const listingDates: Record<string, number> = {
+    'sh600054': 1997,
+    'sz000888': 1997,
+    'sz000430': 1996,
+    'sh600138': 1997,
+    'sz000978': 2000,
+    'sh601888': 2009,
+    'sz002033': 2004,
+    'sh600593': 2002
+  }
+  const year = listingDates[code]
+  return year ? new Date().getFullYear() - year : undefined
+})
+
+const dimensionDetails = computed(() => {
+  const data = analysisStore.currentAnalysis
+  if (!data) return []
+
   const financial = data.financial
   const tourism = data.tourism
   const risk = data.risk
 
-  return {
-    '盈利能力': financial.profitability.roe * 5, // ROE转换为0-100
-    '成长性': Math.max(0, financial.growth.revenue_growth + 50), // 转换为正数
-    '偿债能力': financial.solvency.current_ratio * 30,
-    '文旅特色': tourism.tourism_score,
-    '风险控制': risk.risk_level === 'low' ? 90 : risk.risk_level === 'medium' ? 60 : 30
-  }
+  return [
+    { name: '盈利能力', score: Math.min(100, financial.profitability.roe * 5), benchmark: 50 },
+    { name: '成长性', score: Math.max(0, Math.min(100, financial.growth.revenue_growth + 50)), benchmark: 55 },
+    { name: '偿债能力', score: Math.min(100, financial.solvency.current_ratio * 30), benchmark: 45 },
+    { name: '文旅特色', score: tourism.tourism_score, benchmark: 65 },
+    { name: '风险控制', score: risk.risk_level === 'low' ? 90 : risk.risk_level === 'medium' ? 60 : 30, benchmark: 60 }
+  ]
 })
 
-// 返回首页
+const coreMetrics = computed(() => {
+  const data = analysisStore.currentAnalysis
+  if (!data) return []
+
+  const financial = data.financial
+
+  return [
+    { label: '营业收入', value: financial.revenue ? (financial.revenue / 100000000).toFixed(1) : '--', unit: '亿', change: financial.growth?.revenue_growth },
+    { label: '净利润', value: financial.net_profit ? (financial.net_profit / 100000000).toFixed(1) : '--', unit: '亿', change: financial.growth?.profit_growth },
+    { label: 'ROE', value: financial.profitability?.roe?.toFixed(1) || '--', unit: '%', benchmark: 10 },
+    { label: '营收增长', value: financial.growth?.revenue_growth?.toFixed(1) || '--', unit: '%' },
+    { label: '资产负债率', value: financial.solvency?.debt_ratio?.toFixed(1) || '--', unit: '%', benchmark: 61, invertColors: true }
+  ]
+})
+
+const detailGroups = computed<MetricGroup[]>(() => {
+  const data = analysisStore.currentAnalysis
+  if (!data) return []
+
+  const financial = data.financial
+
+  return [
+    {
+      title: '盈利能力',
+      metrics: [
+        { label: '净资产收益率(ROE)', value: financial.profitability?.roe?.toFixed(2) || '--', unit: '%' },
+        { label: '总资产收益率(ROA)', value: financial.profitability?.roa?.toFixed(2) || '--', unit: '%' },
+        { label: '销售毛利率', value: financial.profitability?.gross_margin?.toFixed(2) || '--', unit: '%' },
+        { label: '销售净利率', value: financial.profitability?.net_margin?.toFixed(2) || '--', unit: '%' }
+      ]
+    },
+    {
+      title: '成长性指标',
+      metrics: [
+        { label: '营业收入增长率', value: financial.growth?.revenue_growth?.toFixed(1) || '--', unit: '%', trend: financial.growth?.revenue_growth },
+        { label: '净利润增长率', value: financial.growth?.profit_growth?.toFixed(1) || '--', unit: '%', trend: financial.growth?.profit_growth }
+      ]
+    },
+    {
+      title: '偿债能力',
+      metrics: [
+        { label: '资产负债率', value: financial.solvency?.debt_ratio?.toFixed(1) || '--', unit: '%' },
+        { label: '股东权益比率', value: financial.solvency?.equity_ratio?.toFixed(1) || '--', unit: '%' },
+        { label: '流动比率', value: financial.solvency?.current_ratio?.toFixed(2) || '--' }
+      ]
+    }
+  ]
+})
+
+const evaluation = computed(() => {
+  return analysisStore.currentAnalysis?.summary?.evaluation || '暂无评价'
+})
+
+// ==================== 方法 ====================
+
 const goBack = () => {
   router.push('/')
 }
 
-// 刷新数据
 const refreshData = async () => {
   if (!selectedStockCode.value) {
     ElMessage.warning('请先选择公司')
@@ -82,7 +206,6 @@ const refreshData = async () => {
   await loadAnalysisData(selectedStockCode.value)
 }
 
-// 加载分析数据
 const loadAnalysisData = async (stockCode: string) => {
   loading.value = true
   try {
@@ -90,12 +213,15 @@ const loadAnalysisData = async (stockCode: string) => {
     analysisStore.setCurrentAnalysis(result)
     companyStore.setSelectedCompany(stockCode)
 
-    // 加载历史趋势数据
     try {
       historyTrend.value = await analysisApi.getHistoryTrend({ stock_code: stockCode })
     } catch (trendError) {
       console.error('加载历史趋势失败:', trendError)
     }
+
+    // 数据加载完成后，开始渐进式展示
+    await nextTick()
+    startProgressiveReveal()
   } catch (error) {
     ElMessage.error('加载分析数据失败')
     analysisStore.setError('加载分析数据失败')
@@ -104,7 +230,12 @@ const loadAnalysisData = async (stockCode: string) => {
   }
 }
 
-// 组件挂载时加载数据
+const toggleTrendChart = () => {
+  showTrendChart.value = !showTrendChart.value
+}
+
+// ==================== 生命周期 ====================
+
 onMounted(() => {
   const code = route.query.code as string
   if (code) {
@@ -116,456 +247,459 @@ onMounted(() => {
   }
 })
 
-// 监听公司选择变化
 watch(selectedStockCode, (newCode) => {
   if (newCode) {
     loadAnalysisData(newCode)
   }
 })
+
+// 监听年份变化
+watch(selectedYear, () => {
+  if (selectedStockCode.value) {
+    loadAnalysisData(selectedStockCode.value)
+  }
+})
 </script>
 
 <template>
-  <div class="analysis-view fade-in">
-    <!-- 页面头部 -->
-    <div class="page-header">
-      <ElButton :icon="ArrowLeft" @click="goBack">返回</ElButton>
-      <ElSelect
-        v-model="selectedStockCode"
-        placeholder="选择公司"
-        style="width: 200px; margin-left: 16px"
-      >
-        <ElOption
-          v-for="company in companyStore.companies"
-          :key="company.stock_code"
-          :label="company.company_name"
-          :value="company.stock_code"
-        />
-      </ElSelect>
-      <ElButton :icon="Refresh" @click="refreshData" style="margin-left: auto">刷新</ElButton>
-    </div>
-
-    <!-- 加载状态 -->
+  <div class="analysis-page">
     <LoadingSpinner v-if="loading" text="正在加载分析数据..." />
 
-    <!-- 分析结果 -->
     <template v-else-if="analysisStore.currentAnalysis">
-      <ElRow :gutter="16">
-        <!-- 左侧：健康度和雷达图 -->
-        <ElCol :xs="24" :md="8">
-          <ElCard class="analysis-card">
-            <template #header>
-              <span class="card-title">企业健康度</span>
-            </template>
-            <div class="gauge-container">
-              <HealthGauge
-                :score="analysisStore.currentAnalysis.financial.health_score"
-                :level="analysisStore.currentAnalysis.financial.health_level"
+      <!-- 顶部工具栏 -->
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="toolbar-title">企业财务分析</div>
+          <ElTag type="info" size="small" class="data-source-tag">
+            <el-icon><Calendar /></el-icon>
+            {{ reportPeriod }}
+          </ElTag>
+        </div>
+        <div class="toolbar-actions">
+          <ElSelect v-model="selectedYear" placeholder="选择年份" size="default" style="width: 110px">
+            <ElOption
+              v-for="year in availableYears"
+              :key="year"
+              :label="`${year}年`"
+              :value="year"
+            />
+          </ElSelect>
+          <ElSelect v-model="selectedStockCode" placeholder="切换公司" size="default" style="width: 160px">
+            <ElOption
+              v-for="company in companyStore.companies"
+              :key="company.stock_code"
+              :label="company.company_name"
+              :value="company.stock_code"
+            />
+          </ElSelect>
+          <ElButton :icon="Refresh" @click="refreshData">刷新</ElButton>
+        </div>
+      </div>
+
+      <!-- 头部：公司信息 + 综合评分 -->
+      <Transition name="fade-slide">
+        <TerminalHeader
+          v-if="showHeader"
+          :company-name="companyInfo?.company_name || ''"
+          :stock-code="selectedStockCode"
+          :company-type="companyInfo?.company_type || ''"
+          :listed-years="listedYears"
+          :health-score="analysisStore.currentAnalysis.financial.health_score"
+          :health-level="analysisStore.currentAnalysis.financial.health_level"
+          :report-year="selectedYear"
+          @back="goBack"
+        />
+      </Transition>
+
+      <!-- 核心指标行 -->
+      <div class="metrics-section" :class="{ visible: showMetrics }">
+        <TransitionGroup name="metric-card">
+          <TerminalMetricCard
+            v-for="(metric, index) in coreMetrics.slice(0, visibleMetrics)"
+            :key="index"
+            :label="metric.label"
+            :value="metric.value"
+            :unit="metric.unit"
+            :change="metric.change"
+            :benchmark="metric.benchmark"
+            :invert-colors="metric.invertColors"
+          />
+        </TransitionGroup>
+      </div>
+
+      <!-- 主内容区 -->
+      <div class="main-section">
+        <!-- 左侧：维度评估 -->
+        <Transition name="fade-slide-left">
+          <div v-if="showDimensions" class="dimensions-panel">
+            <div class="panel-header">
+              <span class="panel-title">维度评估</span>
+              <span class="panel-subtitle">与行业基准对比</span>
+            </div>
+            <div class="panel-content">
+              <TerminalDimensionBar
+                v-for="(dim, index) in dimensionDetails"
+                :key="index"
+                :name="dim.name"
+                :score="dim.score"
+                :benchmark="dim.benchmark"
               />
             </div>
-          </ElCard>
-
-          <ElCard class="analysis-card">
-            <template #header>
-              <span class="card-title">多维分析</span>
-            </template>
-            <EChartComponent :option="getRadarChartOption(radarChartData)" style="height: 300px" />
-          </ElCard>
-        </ElCol>
+            <div class="panel-legend">
+              <span class="legend-item"><span class="legend-line"></span>基准线</span>
+              <span class="legend-item"><span class="legend-dot positive"></span>优于基准</span>
+              <span class="legend-item"><span class="legend-dot negative"></span>低于基准</span>
+            </div>
+          </div>
+        </Transition>
 
         <!-- 右侧：详细指标 -->
-        <ElCol :xs="24" :md="16">
-          <!-- 基本信息 -->
-          <ElCard class="analysis-card">
-            <template #header>
-              <span class="card-title">企业信息</span>
-            </template>
-            <ElDescriptions :column="3" border>
-              <ElDescriptionsItem label="公司名称">
-                {{ analysisStore.currentAnalysis.company.company_name }}
-              </ElDescriptionsItem>
-              <ElDescriptionsItem label="股票代码">
-                {{ analysisStore.currentAnalysis.company.stock_code.toUpperCase() }}
-              </ElDescriptionsItem>
-              <ElDescriptionsItem label="公司类型">
-                {{ analysisStore.currentAnalysis.company.company_type }}
-              </ElDescriptionsItem>
-            </ElDescriptions>
-          </ElCard>
+        <Transition name="fade-slide-right">
+          <div v-if="showDetails" class="details-panel">
+            <TerminalDetailGrid :groups="detailGroups" />
+          </div>
+        </Transition>
+      </div>
 
-          <!-- 盈利能力 -->
-          <ElCard class="analysis-card">
-            <template #header>
-              <span class="card-title">盈利能力</span>
-            </template>
-            <ElRow :gutter="16">
-              <ElCol :xs="12" :sm="6">
-                <MetricCard
-                  title="净资产收益率"
-                  :value="formatPercent(analysisStore.currentAnalysis.financial.profitability.roe)"
-                  icon="money"
-                />
-              </ElCol>
-              <ElCol :xs="12" :sm="6">
-                <MetricCard
-                  title="总资产收益率"
-                  :value="formatPercent(analysisStore.currentAnalysis.financial.profitability.roa)"
-                  icon="money"
-                />
-              </ElCol>
-              <ElCol :xs="12" :sm="6">
-                <MetricCard
-                  title="毛利率"
-                  :value="formatPercent(analysisStore.currentAnalysis.financial.profitability.gross_margin)"
-                  icon="data"
-                />
-              </ElCol>
-              <ElCol :xs="12" :sm="6">
-                <MetricCard
-                  title="净利率"
-                  :value="formatPercent(analysisStore.currentAnalysis.financial.profitability.net_margin)"
-                  icon="data"
-                />
-              </ElCol>
-            </ElRow>
-          </ElCard>
+      <!-- 综合评价 -->
+      <Transition name="fade-slide-up">
+        <div v-if="showSummary" class="summary-section">
+          <div class="summary-header">综合评价</div>
+          <div class="summary-content">{{ evaluation }}</div>
+        </div>
+      </Transition>
 
-          <!-- 成长性 -->
-          <ElCard class="analysis-card">
-            <template #header>
-              <span class="card-title">成长性</span>
-            </template>
-            <ElRow :gutter="16">
-              <ElCol :xs="12" :sm="6">
-                <MetricCard
-                  title="营收增长"
-                  :value="formatPercent(analysisStore.currentAnalysis.financial.growth.revenue_growth)"
-                  :trend="analysisStore.currentAnalysis.financial.growth.revenue_growth"
-                  icon="trend"
-                />
-              </ElCol>
-              <ElCol :xs="12" :sm="6">
-                <MetricCard
-                  title="利润增长"
-                  :value="formatPercent(analysisStore.currentAnalysis.financial.growth.profit_growth)"
-                  :trend="analysisStore.currentAnalysis.financial.growth.profit_growth"
-                  icon="trend"
-                />
-              </ElCol>
-            </ElRow>
-          </ElCard>
-
-          <!-- 偿债能力 -->
-          <ElCard class="analysis-card">
-            <template #header>
-              <span class="card-title">偿债能力</span>
-            </template>
-            <ElRow :gutter="16">
-              <ElCol :xs="12" :sm="8">
-                <MetricCard
-                  title="资产负债率"
-                  :value="formatPercent(analysisStore.currentAnalysis.financial.solvency.debt_ratio)"
-                  icon="data"
-                />
-              </ElCol>
-              <ElCol :xs="12" :sm="8">
-                <MetricCard
-                  title="权益比率"
-                  :value="formatPercent(analysisStore.currentAnalysis.financial.solvency.equity_ratio)"
-                  icon="data"
-                />
-              </ElCol>
-              <ElCol :xs="12" :sm="8">
-                <MetricCard
-                  title="流动比率"
-                  :value="analysisStore.currentAnalysis.financial.solvency.current_ratio.toFixed(2)"
-                  icon="data"
-                />
-              </ElCol>
-            </ElRow>
-          </ElCard>
-
-          <!-- 风险评估 -->
-          <ElCard class="analysis-card">
-            <template #header>
-              <div class="card-header-with-badge">
-                <span class="card-title">风险评估</span>
-                <RiskBadge :level="analysisStore.currentAnalysis.risk.risk_level" />
-              </div>
-            </template>
-            <div class="risk-summary">
-              检测到 <strong>{{ analysisStore.currentAnalysis.risk.risk_count }}</strong> 项风险
+      <!-- 历史趋势 -->
+      <Transition name="fade-slide-up">
+        <div v-if="showTrend" class="trend-section">
+          <div class="trend-header" @click="toggleTrendChart">
+            <span class="trend-icon">{{ showTrendChart ? '▼' : '▶' }}</span>
+            <span class="trend-title">历史趋势</span>
+            <span class="trend-hint">{{ showTrendChart ? '收起' : '展开' }}</span>
+          </div>
+          <Transition name="expand">
+            <div v-if="showTrendChart && historyTrend.periods.length > 0" class="trend-content">
+              <TrendCharts :trend="historyTrend" />
             </div>
-            <ElTable
-              v-if="analysisStore.currentAnalysis.risk.risks.length > 0"
-              :data="analysisStore.currentAnalysis.risk.risks"
-              style="margin-top: 16px"
-            >
-              <ElTableColumn prop="type" label="风险类型" width="120" />
-              <ElTableColumn prop="level" label="等级" width="80">
-                <template #default="{ row }">
-                  <RiskBadge :level="row.level" size="small" />
-                </template>
-              </ElTableColumn>
-              <ElTableColumn prop="description" label="描述" />
-              <ElTableColumn prop="suggestion" label="建议" />
-            </ElTable>
-            <ElEmpty
-              v-else
-              description="暂无风险"
-              :image-size="80"
-              style="margin-top: 16px"
-            />
-          </ElCard>
-
-          <!-- 文旅特色分析 -->
-          <ElCard class="analysis-card">
-            <template #header>
-              <span class="card-title">文旅特色分析</span>
-            </template>
-            <ElRow :gutter="16">
-              <ElCol :xs="24" :sm="12">
-                <div class="tourism-metric">
-                  <div class="metric-label">疫情恢复率</div>
-                  <div class="metric-value">
-                    {{ formatPercent(analysisStore.currentAnalysis.tourism.recovery.recovery_rate) }}
-                  </div>
-                  <div class="metric-status">
-                    {{ analysisStore.currentAnalysis.tourism.recovery.status }}
-                  </div>
-                </div>
-              </ElCol>
-              <ElCol :xs="24" :sm="12">
-                <div class="tourism-metric">
-                  <div class="metric-label">文旅特色评分</div>
-                  <div class="metric-value">
-                    {{ analysisStore.currentAnalysis.tourism.tourism_score.toFixed(0) }}
-                  </div>
-                  <div class="metric-status">
-                    {{ analysisStore.currentAnalysis.tourism.trend.trend }}
-                  </div>
-                </div>
-              </ElCol>
-            </ElRow>
-          </ElCard>
-
-          <!-- 历史趋势 -->
-          <ElCard v-if="historyTrend.periods && historyTrend.periods.length > 0"
-                  class="analysis-card trend-card">
-            <template #header>
-              <span class="card-title">📈 历史趋势分析（{{ historyTrend.periods.length }}期数据）</span>
-            </template>
-            <TrendCharts :trend="historyTrend" />
-          </ElCard>
-
-          <!-- 计算详情 -->
-          <ElCard v-if="analysisStore.currentAnalysis?.financial?.calculation_breakdown"
-                  class="analysis-card calculation-detail-card">
-            <template #header>
-              <span class="card-title">🧮 计算详情</span>
-            </template>
-            <CalculationDetail
-              :breakdown="analysisStore.currentAnalysis.financial.calculation_breakdown"
-              :data-source="analysisStore.currentAnalysis.financial.data_source"
-            />
-          </ElCard>
-
-          <!-- 综合评价 -->
-          <ElCard class="analysis-card">
-            <template #header>
-              <span class="card-title">综合评价</span>
-            </template>
-            <p class="summary-text">
-              {{ analysisStore.currentAnalysis.summary.evaluation }}
-            </p>
-          </ElCard>
-
-          <!-- 数据来源与评分标准 -->
-          <ElCard class="analysis-card benchmark-card">
-            <template #header>
-              <span class="card-title">📊 评分基准与数据来源</span>
-            </template>
-            <div class="benchmark-content">
-              <h4 class="benchmark-section-title">财务指标基准</h4>
-              <el-row :gutter="16" class="benchmark-grid">
-                <el-col :xs="12" :sm="8">
-                  <div class="benchmark-item">
-                    <span class="benchmark-label">ROE基准</span>
-                    <span class="benchmark-value">10%</span>
-                    <span class="benchmark-source">龙头企业平均水平(7%-15%)</span>
-                  </div>
-                </el-col>
-                <el-col :xs="12" :sm="8">
-                  <div class="benchmark-item">
-                    <span class="benchmark-label">毛利率基准</span>
-                    <span class="benchmark-value">27.85%</span>
-                    <span class="benchmark-source">42家文旅集团财务均值</span>
-                  </div>
-                </el-col>
-                <el-col :xs="12" :sm="8">
-                  <div class="benchmark-item">
-                    <span class="benchmark-label">资产负债率基准</span>
-                    <span class="benchmark-value">61%</span>
-                    <span class="benchmark-source">2024年旅游行业中位数</span>
-                  </div>
-                </el-col>
-              </el-row>
-              <el-divider />
-              <h4 class="benchmark-section-title">数据来源</h4>
-              <ul class="benchmark-sources">
-                <li>新世纪评级：《文旅基础设施与运营行业2024年信用回顾与2025年展望》</li>
-                <li>联合资信：《2024年旅游行业运行分析》</li>
-                <li>2024年文旅集团财务分析报告（42家样本）</li>
-                <li>国家统计局：2024年国内旅游市场数据</li>
-              </ul>
-              <el-alert
-                type="info"
-                :closable="false"
-                show-icon
-                style="margin-top: 12px"
-              >
-                注：本系统评分基准基于文旅行业权威研究报告和上市公司财务数据，仅供参考，不构成投资建议。
-              </el-alert>
-            </div>
-          </ElCard>
-        </ElCol>
-      </ElRow>
+          </Transition>
+          <div v-if="showTrendChart && historyTrend.periods.length === 0" class="trend-empty">
+            暂无历史趋势数据
+          </div>
+        </div>
+      </Transition>
     </template>
 
-    <!-- 无数据状态 -->
     <ElEmpty v-else description="暂无分析数据" />
   </div>
 </template>
 
 <style scoped lang="scss">
-.analysis-view {
-  .page-header {
+.analysis-page {
+  min-height: 100vh;
+  background: #f5f7fa;
+  padding-bottom: 24px;
+
+  // 动画定义
+  .fade-slide-enter-active {
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .fade-slide-enter-from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  .fade-slide-enter-to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .fade-slide-left-enter-active {
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .fade-slide-left-enter-from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+
+  .fade-slide-right-enter-active {
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .fade-slide-right-enter-from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+
+  .fade-slide-up-enter-active {
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .fade-slide-up-enter-from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  .metric-card-enter-active {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .metric-card-enter-from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.95);
+  }
+  .metric-card-enter-to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .expand-enter-active,
+  .expand-leave-active {
+    transition: all 0.3s ease;
+    overflow: hidden;
+  }
+  .expand-enter-from,
+  .expand-leave-to {
+    opacity: 0;
+    max-height: 0;
+  }
+  .expand-enter-to,
+  .expand-leave-from {
+    opacity: 1;
+    max-height: 500px;
+  }
+
+  .toolbar {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    margin-bottom: var(--spacing-lg);
-  }
+    padding: 16px 24px;
+    background: #fff;
+    border-bottom: 1px solid #f0f0f0;
 
-  .gauge-container {
-    height: 250px;
-  }
-
-  .analysis-card {
-    margin-bottom: var(--spacing-md);
-
-    .card-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .card-header-with-badge {
+    .toolbar-left {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-    }
-  }
+      gap: 16px;
 
-  .risk-summary {
-    font-size: 14px;
-    color: var(--text-regular);
-
-    strong {
-      color: var(--color-risk-high);
-      font-size: 18px;
-    }
-  }
-
-  .tourism-metric {
-    text-align: center;
-    padding: var(--spacing-md);
-    background-color: var(--bg-color);
-    border-radius: var(--border-radius-md);
-
-    .metric-label {
-      font-size: 14px;
-      color: var(--text-secondary);
-      margin-bottom: var(--spacing-sm);
-    }
-
-    .metric-value {
-      font-size: 32px;
-      font-weight: 700;
-      color: var(--color-tourism-primary);
-      margin-bottom: var(--spacing-xs);
-    }
-
-    .metric-status {
-      font-size: 13px;
-      color: var(--text-regular);
-    }
-  }
-
-  .summary-text {
-    font-size: 14px;
-    color: var(--text-regular);
-    line-height: 1.8;
-    margin: 0;
-  }
-
-  .calculation-detail-card {
-    border-left: 3px solid var(--color-primary);
-  }
-
-  .trend-card {
-    border-left: 3px solid #5470c6;
-  }
-
-  .benchmark-card {
-    .benchmark-content {
-      .benchmark-section-title {
-        font-size: 15px;
+      .toolbar-title {
+        font-size: 16px;
         font-weight: 600;
-        color: var(--text-primary);
-        margin: 0 0 12px 0;
+        color: #1a1a1a;
       }
 
-      .benchmark-grid {
-        margin-bottom: 16px;
-      }
-
-      .benchmark-item {
+      .data-source-tag {
         display: flex;
-        flex-direction: column;
-        padding: 12px;
-        background-color: var(--bg-color-page);
-        border-radius: var(--border-radius-sm);
+        align-items: center;
+        gap: 4px;
+        background: #fff7e6;
+        border-color: #ffd591;
+        color: #d46b08;
 
-        .benchmark-label {
+        .el-icon {
           font-size: 12px;
-          color: var(--text-secondary);
-          margin-bottom: 4px;
-        }
-
-        .benchmark-value {
-          font-size: 20px;
-          font-weight: 700;
-          color: var(--color-primary);
-          margin-bottom: 4px;
-        }
-
-        .benchmark-source {
-          font-size: 11px;
-          color: var(--text-secondary);
-          line-height: 1.4;
-        }
-      }
-
-      .benchmark-sources {
-        font-size: 13px;
-        color: var(--text-regular);
-        line-height: 1.8;
-        padding-left: 20px;
-        margin: 0;
-
-        li {
-          margin-bottom: 4px;
         }
       }
     }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 12px;
+
+      :deep(.el-button) {
+        border-color: #d9d9d9;
+        &:hover {
+          border-color: #1890ff;
+          color: #1890ff;
+        }
+      }
+    }
+  }
+
+  .metrics-section {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    padding: 16px 24px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+
+    &.visible {
+      opacity: 1;
+    }
+
+    @media (max-width: 1200px) { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 768px) { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 480px) { grid-template-columns: 1fr; }
+  }
+
+  .main-section {
+    display: flex;
+    gap: 16px;
+    padding: 0 24px 16px;
+
+    @media (max-width: 1024px) {
+      flex-direction: column;
+    }
+
+    .dimensions-panel {
+      width: 360px;
+      flex-shrink: 0;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #f0f0f0;
+      display: flex;
+      flex-direction: column;
+
+      @media (max-width: 1024px) {
+        width: 100%;
+      }
+
+      .panel-header {
+        padding: 16px;
+        border-bottom: 1px solid #f0f0f0;
+
+        .panel-title {
+          font-size: 15px;
+          font-weight: 600;
+          color: #1a1a1a;
+        }
+        .panel-subtitle {
+          font-size: 12px;
+          color: #8c8c8c;
+          margin-left: 12px;
+        }
+      }
+
+      .panel-content {
+        padding: 0 16px;
+        flex: 1;
+      }
+
+      .panel-legend {
+        display: flex;
+        gap: 16px;
+        padding: 12px 16px;
+        border-top: 1px solid #f0f0f0;
+        background: #fafafa;
+        border-radius: 0 0 8px 8px;
+
+        .legend-item {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 12px;
+          color: #8c8c8c;
+
+          .legend-line {
+            width: 16px;
+            height: 2px;
+            background: #bfbfbf;
+            position: relative;
+            &::before {
+              content: '';
+              position: absolute;
+              top: -3px;
+              left: 50%;
+              transform: translateX(-50%);
+              border-left: 3px solid transparent;
+              border-right: 3px solid transparent;
+              border-top: 4px solid #bfbfbf;
+            }
+          }
+
+          .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            &.positive { background: #52c41a; }
+            &.negative { background: #ff4d4f; }
+          }
+        }
+      }
+    }
+
+    .details-panel {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .summary-section {
+    margin: 0 24px 16px;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #f0f0f0;
+    padding: 16px 20px;
+
+    .summary-header {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1890ff;
+      margin-bottom: 8px;
+    }
+
+    .summary-content {
+      font-size: 14px;
+      color: #666;
+      line-height: 1.8;
+    }
+  }
+
+  .trend-section {
+    margin: 0 24px;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #f0f0f0;
+    overflow: hidden;
+
+    .trend-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: background 0.2s;
+
+      &:hover {
+        background: #fafafa;
+      }
+
+      .trend-icon {
+        font-size: 10px;
+        color: #8c8c8c;
+        width: 12px;
+      }
+
+      .trend-title {
+        font-size: 14px;
+        font-weight: 500;
+        color: #1a1a1a;
+      }
+
+      .trend-hint {
+        font-size: 12px;
+        color: #bfbfbf;
+        margin-left: auto;
+      }
+    }
+
+    .trend-content {
+      padding: 16px 20px;
+      border-top: 1px solid #f0f0f0;
+    }
+
+    .trend-empty {
+      padding: 32px;
+      text-align: center;
+      color: #8c8c8c;
+      border-top: 1px solid #f0f0f0;
+    }
+  }
+
+  :deep(.el-empty) {
+    background: #fff;
+    min-height: 50vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin: 24px;
+    border-radius: 8px;
   }
 }
 </style>

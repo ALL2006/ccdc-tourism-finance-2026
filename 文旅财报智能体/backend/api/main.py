@@ -27,6 +27,7 @@ from api.exceptions import (
 from api.endpoints import analysis, chat, report
 from api.endpoints import esg
 from api.endpoints import comparison
+from api.endpoints import data
 
 
 @asynccontextmanager
@@ -72,6 +73,7 @@ app.include_router(chat.router, prefix="/api")
 app.include_router(report.router, prefix="/api")
 app.include_router(esg.router, prefix="/api")
 app.include_router(comparison.router, prefix="/api")
+app.include_router(data.router, prefix="/api")
 
 
 # 根路径

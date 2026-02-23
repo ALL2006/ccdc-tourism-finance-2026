@@ -97,7 +97,10 @@ class FinancialAnalyzer(AnalysisEngine):
                 "growth": growth,
                 "solvency": solvency,
                 "calculation_breakdown": calculation_breakdown,
-                "data_source": data_source_info
+                "data_source": data_source_info,
+                # 添加营收和净利润数据（供对比功能使用）
+                "revenue": latest.get("revenue", 0),
+                "net_profit": latest.get("net_profit", 0)
             },
             success=True
         )

@@ -106,15 +106,17 @@ const getRiskColor = (level: string) => {
               >
                 <div class="bar-header">
                   <span class="company-name">{{ company }}</span>
-                  <span class="metric-value">{{ data.health_score.values[index] }}分</span>
+                  <span class="metric-value">{{ data.health_score.values[index] !== null && data.health_score.values[index] !== undefined ? data.health_score.values[index] : '-' }}分</span>
                 </div>
                 <el-progress
+                  v-if="data.health_score.values[index] !== null && data.health_score.values[index] !== undefined"
                   :percentage="data.health_score.values[index]"
                   :color="getHealthLevel(data.health_score.values[index]).color === 'success' ? '#67c23a' :
                          getHealthLevel(data.health_score.values[index]).color === 'primary' ? '#409eff' :
                          getHealthLevel(data.health_score.values[index]).color === 'warning' ? '#e6a23c' : '#f56c6c'"
                   :show-text="false"
                 />
+                <div v-else class="no-data-bar">-</div>
               </div>
             </div>
           </el-skeleton>
@@ -136,12 +138,14 @@ const getRiskColor = (level: string) => {
               >
                 <div class="bar-header">
                   <span class="company-name">{{ company }}</span>
-                  <span class="metric-value">{{ data.revenue.values[index] }}亿元</span>
+                  <span class="metric-value">{{ data.revenue.values[index] !== null && data.revenue.values[index] !== undefined ? data.revenue.values[index] : '-' }}亿元</span>
                 </div>
                 <el-progress
-                  :percentage="Math.min(100, (data.revenue.values[index] / Math.max(...data.revenue.values)) * 100)"
+                  v-if="data.revenue.values[index] !== null && data.revenue.values[index] !== undefined"
+                  :percentage="Math.min(100, (data.revenue.values[index] / Math.max(...data.revenue.values.filter(v => v !== null && v !== undefined))) * 100)"
                   :show-text="false"
                 />
+                <div v-else class="no-data-bar">-</div>
               </div>
             </div>
           </el-skeleton>
@@ -165,17 +169,21 @@ const getRiskColor = (level: string) => {
             <div class="growth-header">
               <span class="company-name">{{ company }}</span>
               <el-tag
+                v-if="data.revenue_growth.values[index] !== null && data.revenue_growth.values[index] !== undefined"
                 :type="data.revenue_growth.values[index] > 0 ? 'success' : 'danger'"
                 size="small"
               >
                 {{ data.revenue_growth.values[index] > 0 ? '+' : '' }}{{ data.revenue_growth.values[index] }}%
               </el-tag>
+              <el-tag v-else type="info" size="small">-</el-tag>
             </div>
             <el-progress
+              v-if="data.revenue_growth.values[index] !== null && data.revenue_growth.values[index] !== undefined"
               :percentage="Math.abs(data.revenue_growth.values[index])"
               :color="data.revenue_growth.values[index] > 0 ? '#67c23a' : '#f56c6c'"
               :show-text="false"
             />
+            <div v-else class="no-data-bar">-</div>
           </div>
         </div>
       </el-skeleton>
@@ -227,6 +235,17 @@ const getRiskColor = (level: string) => {
           font-weight: 600;
           color: var(--text-primary);
         }
+      }
+
+      .no-data-bar {
+        height: 8px;
+        background: var(--border-lighter);
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        font-size: 12px;
       }
     }
   }

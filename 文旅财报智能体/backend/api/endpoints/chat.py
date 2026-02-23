@@ -2,7 +2,7 @@
 智能问数API端点
 
 提供自然语言对话接口，让用户用自然语言查询文旅公司信息。
-支持多轮对话和LLM Function Calling。
+支持多轮对话和3-Agent架构（Router + Finance + Market）。
 """
 
 from fastapi import APIRouter, Depends
@@ -17,17 +17,17 @@ from api.models import ChatRequest, ChatResponse
 from api.exceptions import ServiceException
 
 
-# 创建全局LLM Agent实例
-_llm_agent: Union["LLMTourismAgent", None] = None
+# 创建全局服务实例
+_multi_agent_service: Union["MultiAgentChatService", None] = None
 
 
-def get_llm_agent():
-    """获取LLM Agent实例"""
-    global _llm_agent
-    if _llm_agent is None:
-        from core.agent.llm_agent import LLMTourismAgent
-        _llm_agent = LLMTourismAgent()
-    return _llm_agent
+def get_multi_agent_service():
+    """获取多Agent服务实例"""
+    global _multi_agent_service
+    if _multi_agent_service is None:
+        from core.agent.multi_agent_service import MultiAgentChatService
+        _multi_agent_service = MultiAgentChatService()
+    return _multi_agent_service
 
 
 router = APIRouter(prefix="/chat", tags=["智能问数"])
@@ -41,18 +41,18 @@ router = APIRouter(prefix="/chat", tags=["智能问数"])
 )
 async def chat(
     request: ChatRequest,
-    llm_agent: Annotated["LLMTourismAgent", Depends(get_llm_agent)]
+    service: Annotated["MultiAgentChatService", Depends(get_multi_agent_service)]
 ) -> ChatResponse:
     """
-    智能对话接口（支持多轮对话）
+    智能对话接口（3-Agent架构）
 
     支持的查询类型：
-    - 单公司查询："黄山旅游2024年的营收是多少？"
-    - 多公司对比："对比黄山和峨眉山的净利润"
-    - 风险查询："中青旅有什么风险？"
-    - 全面分析："给我分析一下中国中免"
+    - 财务分析："黄山旅游2024年的营收是多少？"
+    - 财务分析："对比黄山和峨眉山的净利润"
+    - 财务分析："中青旅的ESG表现如何？"
+    - 行情分析："黄山旅游最近的股价走势怎么样？"
+    - 行情分析："峨眉山A今天的收盘价是多少？"
     - 列表查询："支持哪些公司？"
-    - 多轮对话："它去年怎么样？"（需要上下文）
 
     Args:
         request: 对话请求，包含用户消息和可选会话ID
@@ -61,8 +61,8 @@ async def chat(
         ChatResponse: 智能体回复，包含session_id用于多轮对话
     """
     try:
-        result = llm_agent.chat_with_memory(
-            user_input=request.message,
+        result = service.chat(
+            user_message=request.message,
             session_id=request.session_id
         )
         return ChatResponse(

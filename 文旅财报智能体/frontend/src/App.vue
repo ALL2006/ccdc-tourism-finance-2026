@@ -9,7 +9,27 @@ const route = useRoute()
 // 侧边栏收起状态
 const isCollapsed = ref(false)
 
-const activeMenu = computed(() => route.path)
+// 计算当前激活的菜单（支持嵌套路由）
+const activeMenu = computed(() => {
+  const path = route.path
+  // 如果是投资者子路由，高亮 /investor
+  if (path.startsWith('/investor')) {
+    return '/investor'
+  }
+  // 如果是企业管理者子路由，高亮 /enterprise
+  if (path.startsWith('/enterprise')) {
+    return '/enterprise'
+  }
+  // 如果是监管机构子路由，高亮 /regulator
+  if (path.startsWith('/regulator')) {
+    return '/regulator'
+  }
+  // 如果是数据资产子路由，高亮 /data
+  if (path.startsWith('/data')) {
+    return '/data'
+  }
+  return path
+})
 
 // 侧边栏宽度
 const sidebarWidth = computed(() => isCollapsed.value ? '64px' : '240px')

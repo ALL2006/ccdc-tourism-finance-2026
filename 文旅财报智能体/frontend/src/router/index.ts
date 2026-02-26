@@ -4,31 +4,127 @@ import type { RouteRecordRaw } from 'vue-router'
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
-    redirect: '/investor'
+    redirect: '/investor/overview'
   },
+  // 投资者模块 - 嵌套路由结构
   {
     path: '/investor',
-    name: 'Investor',
-    component: () => import('@/views/InvestorView.vue'),
-    meta: { title: '投资者决策支持' }
+    component: () => import('@/layouts/InvestorLayout.vue'),
+    redirect: '/investor/overview',
+    meta: { title: '投资者决策支持' },
+    children: [
+      {
+        path: 'overview',
+        name: 'InvestorOverview',
+        component: () => import('@/views/investor/InvestorOverviewView.vue'),
+        meta: { title: '公司概览' }
+      },
+      {
+        path: 'financial',
+        name: 'InvestorFinancial',
+        component: () => import('@/views/investor/InvestorFinancialView.vue'),
+        meta: { title: '财务分析' }
+      },
+      {
+        path: 'comparison',
+        name: 'InvestorComparison',
+        component: () => import('@/views/investor/InvestorComparisonView.vue'),
+        meta: { title: '公司对比' }
+      },
+      {
+        path: 'chat',
+        name: 'InvestorChat',
+        component: () => import('@/views/investor/InvestorChatView.vue'),
+        meta: { title: '智能问数' }
+      }
+    ]
   },
+  // 企业管理者模块 - 嵌套路由结构
   {
     path: '/enterprise',
-    name: 'Enterprise',
-    component: () => import('@/views/EnterpriseView.vue'),
-    meta: { title: '企业管理者诊断' }
+    component: () => import('@/layouts/EnterpriseLayout.vue'),
+    redirect: '/enterprise/overview',
+    meta: { title: '企业管理者诊断' },
+    children: [
+      {
+        path: 'overview',
+        name: 'EnterpriseOverview',
+        component: () => import('@/views/enterprise/EnterpriseOverviewView.vue'),
+        meta: { title: '健康概览' }
+      },
+      {
+        path: 'diagnosis',
+        name: 'EnterpriseDiagnosis',
+        component: () => import('@/views/enterprise/EnterpriseDiagnosisView.vue'),
+        meta: { title: '智能诊断' }
+      },
+      {
+        path: 'esg',
+        name: 'EnterpriseESG',
+        component: () => import('@/views/enterprise/EnterpriseESGView.vue'),
+        meta: { title: 'ESG评估' }
+      }
+    ]
   },
+  // 监管机构模块 - 嵌套路由结构
   {
     path: '/regulator',
-    name: 'Regulator',
-    component: () => import('@/views/RegulatorView.vue'),
-    meta: { title: '监管机构监控' }
+    component: () => import('@/layouts/RegulatorLayout.vue'),
+    redirect: '/regulator/overview',
+    meta: { title: '监管机构监控' },
+    children: [
+      {
+        path: 'overview',
+        name: 'RegulatorOverview',
+        component: () => import('@/views/regulator/RegulatorOverviewView.vue'),
+        meta: { title: '行业概览' }
+      },
+      {
+        path: 'monitor',
+        name: 'RegulatorMonitor',
+        component: () => import('@/views/regulator/RegulatorMonitorView.vue'),
+        meta: { title: '企业监控' }
+      },
+      {
+        path: 'compliance',
+        name: 'RegulatorCompliance',
+        component: () => import('@/views/regulator/RegulatorComplianceView.vue'),
+        meta: { title: '合规分析' }
+      }
+    ]
   },
+  // 数据资产模块 - 嵌套路由结构
   {
     path: '/data',
-    name: 'Data',
-    component: () => import('@/views/DataView.vue'),
-    meta: { title: '数据资产中心' }
+    component: () => import('@/layouts/DataLayout.vue'),
+    redirect: '/data/overview',
+    meta: { title: '数据资产中心' },
+    children: [
+      {
+        path: 'overview',
+        name: 'DataOverview',
+        component: () => import('@/views/data/DataOverviewView.vue'),
+        meta: { title: '数据概览' }
+      },
+      {
+        path: 'tables',
+        name: 'DataTables',
+        component: () => import('@/views/data/DataTablesView.vue'),
+        meta: { title: '数据表浏览' }
+      },
+      {
+        path: 'search',
+        name: 'DataSearch',
+        component: () => import('@/views/data/DataSearchView.vue'),
+        meta: { title: '数据搜索' }
+      },
+      {
+        path: 'schema',
+        name: 'DataSchema',
+        component: () => import('@/views/data/DataSchemaView.vue'),
+        meta: { title: '表结构说明' }
+      }
+    ]
   },
   // 保留原有路由作为子页面访问（不在导航中显示）
   {
@@ -39,9 +135,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/chat',
-    name: 'Chat',
-    component: () => import('@/views/ChatView.vue'),
-    meta: { title: '智能问答' }
+    redirect: '/investor/chat'
   },
   {
     path: '/report',

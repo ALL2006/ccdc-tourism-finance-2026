@@ -334,7 +334,7 @@ const strategicSuggestions = computed(() => {
           <el-descriptions-item
             v-for="(risk, index) in riskPoints"
             :key="index"
-            :label="risk.category || `风险${index + 1}`"
+            :label="risk.category || `风险${Number(index) + 1}`"
           >
             <el-tag :type="risk.level === 'high' ? 'danger' : risk.level === 'medium' ? 'warning' : 'info'" size="small">
               {{ risk.level === 'high' ? '高' : risk.level === 'medium' ? '中' : '低' }}

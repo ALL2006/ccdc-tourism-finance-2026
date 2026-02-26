@@ -195,16 +195,81 @@ const getRiskColor = (level: string) => {
 .comparison-result {
   .result-card {
     margin-bottom: var(--spacing-md);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
 
     :deep(.el-card__header) {
-      padding: var(--spacing-md) var(--spacing-lg);
+      padding: 14px 20px;
+      background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
       border-bottom: 1px solid var(--border-lighter);
     }
 
     .card-title {
-      font-size: 16px;
-      font-weight: 600;
+      font-size: 18px;
+      font-weight: 700;
       color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      &::before {
+        content: '';
+        width: 4px;
+        height: 18px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 2px;
+      }
+    }
+
+    // 美化Element Plus表格
+    :deep(.el-table) {
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 13px;
+
+      th.el-table__cell {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        color: #fff !important;
+        font-weight: 600 !important;
+        font-size: 13px !important;
+        padding: 14px 12px !important;
+        border: none !important;
+        letter-spacing: 0.5px;
+
+        .cell {
+          color: #fff;
+        }
+      }
+
+      td.el-table__cell {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        color: var(--text-regular);
+        font-size: 13px;
+
+        &:first-child {
+          font-weight: 600;
+          color: var(--text-primary);
+          background: #fafbfc;
+        }
+      }
+
+      .el-table__row {
+        transition: background 0.2s;
+
+        &:hover td {
+          background: rgba(102, 126, 234, 0.05) !important;
+        }
+      }
+
+      // 斑马纹
+      .el-table__row--striped td {
+        background: #f8f9fa;
+
+        &:first-child {
+          background: #f0f2f5;
+        }
+      }
     }
   }
 
@@ -213,6 +278,16 @@ const getRiskColor = (level: string) => {
     .metric-bar-item,
     .growth-bar-item {
       margin-bottom: var(--spacing-md);
+      padding: 12px;
+      background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+      border-radius: 8px;
+      border: 1px solid #eee;
+      transition: all 0.3s ease;
+
+      &:hover {
+        border-color: rgba(102, 126, 234, 0.3);
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+      }
 
       &:last-child {
         margin-bottom: 0;
@@ -223,17 +298,19 @@ const getRiskColor = (level: string) => {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: var(--spacing-xs);
+        margin-bottom: 10px;
 
         .company-name {
           font-size: 14px;
+          font-weight: 600;
           color: var(--text-primary);
         }
 
         .metric-value {
-          font-size: 14px;
-          font-weight: 600;
-          color: var(--text-primary);
+          font-size: 15px;
+          font-weight: 700;
+          color: var(--el-color-primary);
+          font-family: 'SF Mono', 'Monaco', monospace;
         }
       }
 

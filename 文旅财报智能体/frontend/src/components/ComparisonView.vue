@@ -381,10 +381,12 @@ const isSelectable = (stockCode: string) => {
 
   .selection-card {
     margin-bottom: var(--spacing-md);
-    border-radius: var(--border-radius-md);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
 
     :deep(.el-card__header) {
-      padding: var(--spacing-md) var(--spacing-lg);
+      padding: 14px 20px;
+      background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
       border-bottom: 1px solid var(--border-lighter);
     }
 
@@ -398,9 +400,20 @@ const isSelectable = (stockCode: string) => {
       align-items: center;
 
       .card-title {
-        font-size: 16px;
-        font-weight: 600;
+        font-size: 18px;
+        font-weight: 700;
         color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        &::before {
+          content: '';
+          width: 4px;
+          height: 18px;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          border-radius: 2px;
+        }
       }
 
       .quick-actions {
@@ -565,10 +578,12 @@ const isSelectable = (stockCode: string) => {
 
   .dimension-card {
     margin-bottom: var(--spacing-md);
-    border-radius: var(--border-radius-md);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
 
     :deep(.el-card__header) {
-      padding: var(--spacing-md) var(--spacing-lg);
+      padding: 14px 20px;
+      background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
       border-bottom: 1px solid var(--border-lighter);
     }
 
@@ -577,9 +592,20 @@ const isSelectable = (stockCode: string) => {
     }
 
     .card-title {
-      font-size: 16px;
-      font-weight: 600;
+      font-size: 18px;
+      font-weight: 700;
       color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      &::before {
+        content: '';
+        width: 4px;
+        height: 18px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 2px;
+      }
     }
 
     .template-options {

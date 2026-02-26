@@ -21,27 +21,21 @@ const activeNav = computed(() => {
 
 <template>
   <div class="investor-layout">
-    <!-- 页面标题区域 -->
-    <div class="page-header">
-      <div class="header-content">
-        <h1 class="page-title">投资者决策支持平台</h1>
-        <p class="page-subtitle">基于数据分析的智能投资决策支持，降低信息获取成本</p>
-      </div>
-    </div>
-
     <!-- 顶部水平导航 -->
     <nav class="horizontal-nav">
-      <router-link
-        v-for="item in navItems"
-        :key="item.path"
-        :to="item.path"
-        :class="['nav-item', { active: activeNav === item.path }]"
-      >
-        <el-icon :size="18">
-          <component :is="item.icon" />
-        </el-icon>
-        <span class="nav-text">{{ item.title }}</span>
-      </router-link>
+      <div class="nav-container">
+        <router-link
+          v-for="item in navItems"
+          :key="item.path"
+          :to="item.path"
+          :class="['nav-item', { active: activeNav === item.path }]"
+        >
+          <el-icon :size="18">
+            <component :is="item.icon" />
+          </el-icon>
+          <span class="nav-text">{{ item.title }}</span>
+        </router-link>
+      </div>
     </nav>
 
     <!-- 子页面内容区域 -->
@@ -64,74 +58,45 @@ const activeNav = computed(() => {
   overflow: hidden;
 }
 
-.page-header {
-  padding: 16px 24px 12px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  position: relative;
-  flex-shrink: 0;
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  .header-content {
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-
-  .page-title {
-    font-size: 28px;
-    font-weight: 700;
-    color: #ffffff;
-    margin: 0 0 var(--spacing-xs, 8px) 0;
-    letter-spacing: 1px;
-  }
-
-  .page-subtitle {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.85);
-    margin: 0;
-  }
-}
-
 .horizontal-nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 24px;
   background: #ffffff;
   border-bottom: 1px solid var(--border-lighter, #e4e7ed);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   flex-shrink: 0;
+  padding: 12px 24px;
+
+  .nav-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
 
   .nav-item {
     display: flex;
     align-items: center;
-    gap: var(--spacing-xs, 8px);
-    padding: 16px 20px;
+    gap: 8px;
+    padding: 12px 24px;
     font-size: 14px;
     font-weight: 500;
     color: var(--text-secondary, #606266);
     text-decoration: none;
-    position: relative;
-    transition: all 0.3s ease;
-    border-bottom: 2px solid transparent;
+    border-radius: 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     &:hover {
-      color: var(--el-color-primary, #409eff);
-      background-color: rgba(64, 158, 255, 0.05);
+      color: #667eea;
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+      transform: translateY(-1px);
     }
 
     &.active {
-      color: var(--el-color-primary, #409eff);
+      color: #ffffff;
       font-weight: 600;
-      border-bottom-color: var(--el-color-primary, #409eff);
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
 
       .el-icon {
         transform: scale(1.1);
@@ -175,24 +140,15 @@ const activeNav = computed(() => {
 
 // 响应式适配
 @media (max-width: 768px) {
-  .page-header {
-    padding: var(--spacing-md, 16px);
-
-    .page-title {
-      font-size: 22px;
-    }
-
-    .page-subtitle {
-      font-size: 12px;
-    }
-  }
-
   .horizontal-nav {
-    padding: 0 var(--spacing-md, 16px);
-    overflow-x: auto;
+    padding: 10px 16px;
+
+    .nav-container {
+      gap: 4px;
+    }
 
     .nav-item {
-      padding: 12px 16px;
+      padding: 10px 16px;
       font-size: 13px;
 
       .nav-text {

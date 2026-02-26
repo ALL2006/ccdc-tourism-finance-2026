@@ -120,7 +120,10 @@ onMounted(() => {
             :key="message.id"
             :class="['message-item', `message-${message.role}`]"
           >
-            <!-- 用户头像 -->
+            <!-- AI头像（左边） -->
+            <div v-if="message.role === 'assistant'" class="avatar ai-avatar"></div>
+
+            <!-- 用户头像（右边，通过flex-order控制） -->
             <div v-if="message.role === 'user'" class="avatar user-avatar"></div>
 
             <!-- 消息内容 -->
@@ -146,13 +149,11 @@ onMounted(() => {
                 {{ new Date(message.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) }}
               </div>
             </div>
-
-            <!-- AI头像 -->
-            <div v-if="message.role === 'assistant'" class="avatar ai-avatar"></div>
           </div>
 
           <!-- 加载中 -->
           <div v-if="investorStore.chatSending" class="message-item message-assistant">
+            <div class="avatar ai-avatar"></div>
             <div class="message-body">
               <div class="thinking-indicator">
                 <span class="dot"></span>
@@ -161,7 +162,6 @@ onMounted(() => {
                 <span class="thinking-text">正在{{ investorStore.currentAgent === 'finance' ? '财务分析' : investorStore.currentAgent === 'market' ? '行情分析' : '思考' }}...</span>
               </div>
             </div>
-            <div class="avatar ai-avatar"></div>
           </div>
         </div>
       </el-scrollbar>
@@ -374,67 +374,206 @@ onMounted(() => {
     }
 
     &.assistant-content {
-      background: #f5f5f5;
-      color: #1a1a1a;
+      background: #f8f9fa;
+      color: #2c3e50;
       border-bottom-left-radius: 4px;
+      font-size: 13px;
+      line-height: 1.8;
 
-      :deep(h1), :deep(h2), :deep(h3) {
-        margin: 12px 0 8px 0;
-        font-weight: 600;
-        color: #1a1a1a;
+      // 一级标题 - 主要分析维度（如：财务分析、行情分析）
+      :deep(h1) {
+        margin: 16px 0 12px 0;
+        padding: 8px 16px;
+        font-size: 17px;
+        font-weight: 700;
+        color: #fff;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 8px;
+        letter-spacing: 1px;
+
+        &:first-child {
+          margin-top: 0;
+        }
       }
 
-      :deep(h1) { font-size: 18px; }
-      :deep(h2) { font-size: 16px; }
-      :deep(h3) { font-size: 15px; }
-
-      :deep(p) { margin: 8px 0; }
-
-      :deep(strong) {
+      // 二级标题 - 分析模块（如：关键洞察、AI智能分析）
+      :deep(h2) {
+        margin: 14px 0 10px 0;
+        padding: 6px 12px;
+        font-size: 15px;
         font-weight: 600;
         color: #1890ff;
+        background: linear-gradient(90deg, rgba(24, 144, 255, 0.1) 0%, transparent 100%);
+        border-left: 3px solid #1890ff;
+        border-radius: 0 6px 6px 0;
       }
 
-      :deep(ul), :deep(ol) {
+      // 三级标题 - 子项标题
+      :deep(h3) {
+        margin: 12px 0 8px 0;
+        padding: 4px 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #52c41a;
+        background: rgba(82, 196, 26, 0.08);
+        border-radius: 4px;
+        display: inline-block;
+      }
+
+      :deep(h4) {
+        margin: 10px 0 6px 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: #fa8c16;
+      }
+
+      :deep(p) {
         margin: 8px 0;
-        padding-left: 20px;
-        li { margin: 4px 0; }
+        color: #4a5568;
       }
 
+      // 重点强调文字
+      :deep(strong) {
+        font-weight: 600;
+        color: #e74c3c;
+        background: linear-gradient(90deg, rgba(231, 76, 60, 0.1) 0%, transparent 100%);
+        padding: 0 4px;
+        border-radius: 2px;
+      }
+
+      // 数值高亮
+      :deep(em) {
+        font-style: normal;
+        color: #9b59b6;
+        font-weight: 500;
+      }
+
+      // 列表样式
+      :deep(ul), :deep(ol) {
+        margin: 10px 0;
+        padding-left: 24px;
+
+        li {
+          margin: 6px 0;
+          color: #4a5568;
+          line-height: 1.7;
+
+          &::marker {
+            color: #1890ff;
+            font-weight: 600;
+          }
+        }
+      }
+
+      // 美化表格
       :deep(table) {
         width: 100%;
         border-collapse: collapse;
+        margin: 14px 0;
+        font-size: 12px;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+
+        thead {
+          th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            font-weight: 600;
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+            border: none;
+          }
+        }
+
+        tbody {
+          tr {
+            transition: background 0.2s;
+
+            &:nth-child(even) {
+              background: #f8f9fa;
+            }
+
+            &:nth-child(odd) {
+              background: #fff;
+            }
+
+            &:hover {
+              background: rgba(102, 126, 234, 0.05);
+            }
+          }
+
+          td {
+            padding: 10px 14px;
+            border: none;
+            border-bottom: 1px solid #eee;
+            color: #4a5568;
+
+            // 数值列右对齐
+            &:not(:first-child) {
+              text-align: right;
+              font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+              font-size: 12px;
+            }
+
+            // 第一列（通常是名称/指标）加粗
+            &:first-child {
+              font-weight: 500;
+              color: #2c3e50;
+            }
+          }
+        }
+      }
+
+      // 代码块
+      :deep(code) {
+        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+        color: #1abc9c;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+        font-size: 12px;
+      }
+
+      :deep(pre) {
+        background: #2c3e50;
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
         margin: 12px 0;
 
-        th, td {
-          border: 1px solid #e8e8e8;
-          padding: 8px 12px;
-          text-align: left;
-        }
-
-        th {
-          background: #fafafa;
-          font-weight: 600;
-        }
-
-        tr:nth-child(even) {
-          background: #fafafa;
+        code {
+          background: transparent;
+          color: #ecf0f1;
+          padding: 0;
+          font-size: 12px;
+          line-height: 1.6;
         }
       }
 
-      :deep(code) {
-        background: #f0f0f0;
-        padding: 2px 6px;
-        border-radius: 4px;
-        font-family: monospace;
-        font-size: 13px;
-      }
-
+      // 引用块
       :deep(blockquote) {
-        border-left: 3px solid #1890ff;
-        padding-left: 12px;
-        margin: 8px 0;
-        color: #8c8c8c;
+        border-left: 4px solid #3498db;
+        padding: 10px 16px;
+        margin: 12px 0;
+        background: linear-gradient(90deg, rgba(52, 152, 219, 0.08) 0%, transparent 100%);
+        border-radius: 0 8px 8px 0;
+        color: #34495e;
+        font-style: italic;
+
+        p {
+          margin: 0;
+        }
+      }
+
+      // 分割线
+      :deep(hr) {
+        border: none;
+        height: 1px;
+        background: linear-gradient(90deg, transparent 0%, #ddd 50%, transparent 100%);
+        margin: 16px 0;
       }
     }
   }

@@ -452,9 +452,39 @@ class PDFReportGenerator:
                 ]))
                 story.append(recovery_table)
 
-        # 五、数据来源
+        # 五、AI智能洞察
+        if data.get('ai_insights'):
+            story.append(PageBreak())
+            story.append(self._create_section_title("五、AI智能洞察", 2))
+            ai_text = data.get('ai_insights', '')
+            # 将AI分析文本分段显示
+            for line in ai_text.split('\n'):
+                if line.strip():
+                    # 处理标题
+                    if line.startswith('###'):
+                        story.append(Spacer(0.5*cm, 0.5*cm))
+                        story.append(Paragraph(line.replace('#', '').strip(), self.styles['CustomSubtitle']))
+                    elif line.startswith('##'):
+                        story.append(Spacer(0.3*cm, 0.3*cm))
+                        story.append(Paragraph(f"<b>{line.replace('#', '').strip()}</b>", self.styles['CustomBody']))
+                    elif line.startswith('**') and line.endswith('**'):
+                        story.append(Paragraph(f"<b>{line.replace('**', '')}</b>", self.styles['CustomBody']))
+                    else:
+                        story.append(Paragraph(line, self.styles['CustomBody']))
+
+        # 六、战略发展建议
         story.append(PageBreak())
-        story.append(self._create_section_title("数据来源与说明", 2))
+        story.append(self._create_section_title("六、战略发展建议", 2))
+
+        suggestions = self._generate_suggestions(financial, risk)
+        for i, suggestion in enumerate(suggestions, 1):
+            story.append(Paragraph(f"<b>{i}. {suggestion['title']}</b>", self.styles['CustomBody']))
+            story.append(Paragraph(suggestion['desc'], self.styles['CustomBody']))
+            story.append(Spacer(0.3*cm, 0.3*cm))
+
+        # 七、数据来源
+        story.append(PageBreak())
+        story.append(self._create_section_title("七、数据来源与说明", 2))
 
         data_sources = [
             "• 公司年度报告、季度报告",
@@ -713,3 +743,81 @@ class PDFReportGenerator:
             'unknown': '未知'
         }
         return level_map.get(level, '未知')
+
+    def _generate_suggestions(self, financial: Dict[str, Any], risk: Dict[str, Any]) -> List[Dict[str, str]]:
+        """生成战略发展建议"""
+        suggestions = []
+
+        health_score = financial.get('health_score', 0)
+        risk_level = risk.get('risk_level', 'unknown')
+        growth = financial.get('growth', {})
+        revenue_growth = growth.get('revenue_growth', 0)
+
+        # 根据健康度评分给出建议
+        if health_score >= 80:
+            suggestions.append({
+                'title': '维持优势，持续增长',
+                'desc': '企业财务状况健康，建议保持现有战略方向，同时探索新的增长点，可以考虑适度扩张业务规模。'
+            })
+        elif health_score >= 60:
+            suggestions.append({
+                'title': '优化运营，提升效率',
+                'desc': '企业财务状况一般，建议加强成本管控，优化运营流程，提升核心业务的盈利能力。'
+            })
+        else:
+            suggestions.append({
+                'title': '风险管控优先',
+                'desc': '当前财务状况需要重点关注，建议优先进行风险评估和控制，优化债务结构，确保资金链安全。'
+            })
+
+        # 根据风险等级给出建议
+        if risk_level == 'high':
+            suggestions.append({
+                'title': '加强风险管理',
+                'desc': '识别到多项高风险指标，建议建立完善的风险预警机制，定期评估关键风险因素，制定应急预案。'
+            })
+
+        # 根据增长率给出建议
+        if revenue_growth < 10:
+            suggestions.append({
+                'title': '寻求增长突破',
+                'desc': '营收增长放缓，建议开拓新市场、优化产品结构、提升服务质量，或寻求战略合作机会。'
+            })
+        elif revenue_growth > 20:
+            suggestions.append({
+                'title': '把握增长机遇',
+                'desc': '营收高速增长，建议合理配置资源，确保增长质量，避免盲目扩张带来的风险。'
+            })
+
+        # 文旅行业特有建议
+        suggestions.append({
+            'title': '把握文旅复苏机遇',
+            'desc': '随着旅游市场复苏，建议关注消费趋势变化，提升游客体验，开发差异化旅游产品，增强品牌竞争力。'
+        })
+
+        suggestions.append({
+            'title': '数字化转型',
+            'desc': '建议推进数字化建设，利用数据分析优化运营决策，提升线上营销能力，改善客户服务体验。'
+        })
+
+        return suggestions
+
+    def generate_full_diagnostic_report(self, stock_code: str, data: Dict[str, Any],
+                                         company_name: str = None, ai_insights: str = None) -> bytes:
+        """
+        生成完整诊断报告PDF（包含AI洞察）
+
+        Args:
+            stock_code: 股票代码
+            data: 分析数据
+            company_name: 公司名称
+            ai_insights: AI智能洞察内容
+
+        Returns:
+            bytes: PDF文件的字节数据
+        """
+        # 将AI洞察添加到data中
+        if ai_insights:
+            data['ai_insights'] = ai_insights
+
+        return self.generate_financial_report(stock_code, data, company_name)

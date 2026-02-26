@@ -63,6 +63,12 @@ const routes: RouteRecordRaw[] = [
         name: 'EnterpriseESG',
         component: () => import('@/views/enterprise/EnterpriseESGView.vue'),
         meta: { title: 'ESG评估' }
+      },
+      {
+        path: 'report',
+        name: 'EnterpriseReport',
+        component: () => import('@/views/enterprise/EnterpriseReportView.vue'),
+        meta: { title: '导出诊断报告' }
       }
     ]
   },

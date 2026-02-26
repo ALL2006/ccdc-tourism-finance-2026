@@ -113,6 +113,42 @@ class ChatRequest(BaseModel):
         }
 
 
+class AIInsightsRequest(BaseModel):
+    """AI洞察请求"""
+    stock_code: str = Field(..., description="股票代码")
+    modules: List[str] = Field(
+        default=["health_overview", "financial_analysis", "risk_assessment", "ai_insights"],
+        description="要包含的报告模块"
+    )
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "stock_code": "sh600054",
+                "modules": ["health_overview", "financial_analysis", "risk_assessment", "ai_insights"]
+            }
+        }
+
+
+class FullReportRequest(BaseModel):
+    """完整报告导出请求"""
+    stock_code: str = Field(..., description="股票代码")
+    modules: List[str] = Field(
+        default=["company_info", "health_overview", "financial_analysis", "risk_assessment"],
+        description="要包含的报告模块"
+    )
+    include_ai: bool = Field(default=False, description="是否包含AI分析")
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "stock_code": "sh600054",
+                "modules": ["company_info", "health_overview", "financial_analysis", "risk_assessment"],
+                "include_ai": True
+            }
+        }
+
+
 # ==================== 响应模型 ====================
 
 class BaseResponse(BaseModel):

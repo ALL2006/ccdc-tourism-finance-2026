@@ -38,14 +38,14 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     },
     {
       key: 'compare',
-      target: '.nav-item[href="/investor/comparison"]',
+      target: '[data-tour="nav-comparison"]',
       title: '公司对比',
       content: '选择多家公司进行横向对比，快速发现优势和差异，AI会自动生成对比分析报告。',
       placement: 'right' as const
     },
     {
       key: 'chat',
-      target: '.nav-item[href="/investor/chat"]',
+      target: '[data-tour="nav-chat"]',
       title: '智能问数',
       content: '用自然语言提问，AI为您解答财务数据相关问题。例如："黄山旅游的ROE是多少？"',
       placement: 'right' as const

@@ -10,9 +10,9 @@ const onboardingStore = useOnboardingStore()
 
 // 导航项配置 - 合并后3个模块
 const navItems = [
-  { path: '/investor/overview', title: '投资概览', icon: TrendCharts },
-  { path: '/investor/comparison', title: '公司对比', icon: DataAnalysis },
-  { path: '/investor/chat', title: '智能问数', icon: ChatDotRound }
+  { path: '/investor/overview', title: '投资概览', icon: TrendCharts, tourKey: 'nav-overview' },
+  { path: '/investor/comparison', title: '公司对比', icon: DataAnalysis, tourKey: 'nav-comparison' },
+  { path: '/investor/chat', title: '智能问数', icon: ChatDotRound, tourKey: 'nav-chat' }
 ]
 
 // 判断当前激活的导航项
@@ -41,6 +41,7 @@ onMounted(() => {
           :key="item.path"
           :to="item.path"
           :class="['nav-item', { active: activeNav === item.path }]"
+          :data-tour="item.tourKey"
         >
           <el-icon :size="18">
             <component :is="item.icon" />

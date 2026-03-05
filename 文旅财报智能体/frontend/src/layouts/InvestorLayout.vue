@@ -1,21 +1,33 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { OfficeBuilding, DataAnalysis, TrendCharts, ChatDotRound } from '@element-plus/icons-vue'
+import { TrendCharts, DataAnalysis, ChatDotRound } from '@element-plus/icons-vue'
+import OnboardingTour from '@/components/OnboardingTour.vue'
+import { useOnboardingStore } from '@/stores/onboarding'
 
 const route = useRoute()
+const onboardingStore = useOnboardingStore()
 
-// 导航项配置
+// 导航项配置 - 合并后3个模块
 const navItems = [
-  { path: '/investor/overview', title: '公司概览', icon: OfficeBuilding },
-  { path: '/investor/financial', title: '财务分析', icon: DataAnalysis },
-  { path: '/investor/comparison', title: '公司对比', icon: TrendCharts },
+  { path: '/investor/overview', title: '投资概览', icon: TrendCharts },
+  { path: '/investor/comparison', title: '公司对比', icon: DataAnalysis },
   { path: '/investor/chat', title: '智能问数', icon: ChatDotRound }
 ]
 
 // 判断当前激活的导航项
 const activeNav = computed(() => {
   return route.path
+})
+
+// 首次访问自动启动引导
+onMounted(() => {
+  // 延迟启动引导，确保DOM已渲染
+  setTimeout(() => {
+    if (!onboardingStore.hasCompletedTour) {
+      onboardingStore.startTour()
+    }
+  }, 500)
 })
 </script>
 
@@ -46,6 +58,9 @@ const activeNav = computed(() => {
         </transition>
       </router-view>
     </div>
+
+    <!-- 新手引导组件 -->
+    <OnboardingTour />
   </div>
 </template>
 

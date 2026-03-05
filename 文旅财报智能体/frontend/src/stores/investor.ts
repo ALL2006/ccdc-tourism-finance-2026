@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import { analysisApi } from '@/api/analysis'
 import { chatApi, type ChatMessage } from '@/api/chat'
 import apiClient from '@/api'
@@ -8,13 +8,6 @@ import { ElMessage } from 'element-plus'
 
 export const useInvestorStore = defineStore('investor', () => {
   const companyStore = useCompanyStore()
-
-  // ==================== 筛选状态 ====================
-  const filterForm = ref({
-    minHealthScore: 0,
-    revenueRange: '',
-    growthRateRange: ''
-  })
 
   // ==================== 公司数据状态 ====================
   const companiesData = ref<Array<{
@@ -27,31 +20,6 @@ export const useInvestorStore = defineStore('investor', () => {
     roe?: number
   }>>([])
   const loading = ref(false)
-
-  // 筛选后的公司列表
-  const filteredCompanies = computed(() => {
-    return companiesData.value.filter(item => {
-      if (filterForm.value.minHealthScore > 0 && item.healthScore !== undefined) {
-        if (item.healthScore < filterForm.value.minHealthScore) return false
-      }
-      if (filterForm.value.revenueRange) {
-        const revenue = item.revenue || 0
-        const revenueInYi = revenue / 100000000
-        if (filterForm.value.revenueRange === '0-5' && (revenueInYi < 0 || revenueInYi > 5)) return false
-        if (filterForm.value.revenueRange === '5-10' && (revenueInYi <= 5 || revenueInYi > 10)) return false
-        if (filterForm.value.revenueRange === '10-20' && (revenueInYi <= 10 || revenueInYi > 20)) return false
-        if (filterForm.value.revenueRange === '20-50' && (revenueInYi <= 20 || revenueInYi > 50)) return false
-        if (filterForm.value.revenueRange === '50-100' && (revenueInYi <= 50 || revenueInYi > 100)) return false
-        if (filterForm.value.revenueRange === '100+' && revenueInYi <= 100) return false
-      }
-      if (filterForm.value.growthRateRange) {
-        const growth = item.revenueGrowth || 0
-        if (filterForm.value.growthRateRange === 'positive' && growth <= 0) return false
-        if (filterForm.value.growthRateRange === 'high' && growth <= 20) return false
-      }
-      return true
-    })
-  })
 
   // 加载公司数据
   const loadCompaniesData = async () => {
@@ -90,20 +58,6 @@ export const useInvestorStore = defineStore('investor', () => {
       ElMessage.error('加载公司数据失败')
     } finally {
       loading.value = false
-    }
-  }
-
-  // 应用筛选
-  const applyFilter = () => {
-    // 筛选逻辑通过 computed 自动完成
-  }
-
-  // 重置筛选
-  const resetFilter = () => {
-    filterForm.value = {
-      minHealthScore: 0,
-      revenueRange: '',
-      growthRateRange: ''
     }
   }
 
@@ -285,14 +239,8 @@ export const useInvestorStore = defineStore('investor', () => {
   }
 
   return {
-    // 筛选
-    filterForm,
-    applyFilter,
-    resetFilter,
-
     // 公司数据
     companiesData,
-    filteredCompanies,
     loading,
     loadCompaniesData,
 

@@ -81,14 +81,25 @@ export const useDataStore = defineStore('data', () => {
     if (!statistics.value) return {}
 
     const data = statistics.value.company_stats
+    const description = statistics.value.chart_descriptions?.company_stats?.description || '每个公司的财务数据记录数'
+
     return {
       title: {
-        text: '各公司数据记录数',
+        text: '各公司财务数据记录数',
+        subtext: description,
+        subtextStyle: {
+          color: '#909399',
+          fontSize: 12
+        },
         left: 'center'
       },
       tooltip: {
         trigger: 'axis' as const,
-        axisPointer: { type: 'shadow' as const }
+        axisPointer: { type: 'shadow' as const },
+        formatter: (params: any) => {
+          const item = params[0]
+          return `${item.name}<br/>财务数据记录: <b>${item.value}</b> 条`
+        }
       },
       grid: {
         left: '3%',
@@ -100,15 +111,19 @@ export const useDataStore = defineStore('data', () => {
         type: 'category' as const,
         data: data.map(item => item.company_name),
         axisLabel: {
-          rotate: 30
+          rotate: 30,
+          fontSize: 11
         }
       },
       yAxis: {
         type: 'value' as const,
-        name: '记录数'
+        name: '记录数(条)',
+        nameTextStyle: {
+          fontSize: 11
+        }
       },
       series: [{
-        name: '记录数',
+        name: '财务数据记录数',
         type: 'bar' as const,
         data: data.map(item => item.record_count),
         itemStyle: {
@@ -129,13 +144,24 @@ export const useDataStore = defineStore('data', () => {
     if (!statistics.value) return {}
 
     const data = statistics.value.year_distribution
+    const description = statistics.value.chart_descriptions?.year_distribution?.description || '按年份统计的财务报告数量'
+
     return {
       title: {
-        text: '年度数据分布',
+        text: '各年度财务报告数量',
+        subtext: description,
+        subtextStyle: {
+          color: '#909399',
+          fontSize: 12
+        },
         left: 'center'
       },
       tooltip: {
-        trigger: 'axis' as const
+        trigger: 'axis' as const,
+        formatter: (params: any) => {
+          const item = params[0]
+          return `${item.name}年<br/>财务报告: <b>${item.value}</b> 条`
+        }
       },
       grid: {
         left: '3%',
@@ -147,15 +173,19 @@ export const useDataStore = defineStore('data', () => {
         type: 'category' as const,
         data: data.map(item => item.year),
         axisLabel: {
-          rotate: 45
+          rotate: 45,
+          fontSize: 10
         }
       },
       yAxis: {
         type: 'value' as const,
-        name: '记录数'
+        name: '报告数(条)',
+        nameTextStyle: {
+          fontSize: 11
+        }
       },
       series: [{
-        name: '记录数',
+        name: '财务报告数量',
         type: 'line' as const,
         data: data.map(item => item.count),
         smooth: true,
@@ -184,14 +214,21 @@ export const useDataStore = defineStore('data', () => {
     if (!statistics.value) return {}
 
     const data = statistics.value.type_distribution
+    const description = statistics.value.chart_descriptions?.type_distribution?.description || '按报告类型统计数据量'
+
     return {
       title: {
-        text: '数据类型分布',
+        text: '报告类型分布',
+        subtext: description,
+        subtextStyle: {
+          color: '#909399',
+          fontSize: 12
+        },
         left: 'center'
       },
       tooltip: {
         trigger: 'item' as const,
-        formatter: '{b}: {c} ({d}%)'
+        formatter: '{b}: <b>{c}</b> 条 ({d}%)'
       },
       legend: {
         orient: 'vertical' as const,
@@ -199,7 +236,7 @@ export const useDataStore = defineStore('data', () => {
         top: 'middle'
       },
       series: [{
-        name: '数据类型',
+        name: '报告类型',
         type: 'pie' as const,
         radius: ['40%', '70%'],
         center: ['60%', '50%'],
@@ -211,7 +248,7 @@ export const useDataStore = defineStore('data', () => {
         },
         label: {
           show: true,
-          formatter: '{b}: {d}%'
+          formatter: '{b}\n{d}%'
         },
         data: data.map((item) => ({
           name: item.report_type || '未知',

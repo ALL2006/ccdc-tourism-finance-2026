@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, computed } from 'vue'
 import {
   ElRow,
   ElCol,
@@ -35,6 +35,7 @@ import { useEnterpriseStore } from '@/stores/enterprise'
 import { useCompanyStore } from '@/stores/company'
 import { reportApi } from '@/api/report'
 import apiClient from '@/api'
+import { renderMarkdown, getMarkdownStyles } from '@/utils/markdown'
 
 const store = useEnterpriseStore()
 const companyStore = useCompanyStore()
@@ -151,6 +152,14 @@ const selectAll = () => {
 const deselectAll = () => {
   selectedModules.value = ['company_info']
 }
+
+// 渲染后的AI分析内容（Markdown转HTML）
+const renderedAIAnalysis = computed(() => {
+  return renderMarkdown(aiAnalysis.value)
+})
+
+// Markdown样式
+const markdownStyles = getMarkdownStyles()
 
 // 导出PDF报告
 const exportPDF = async () => {
@@ -582,7 +591,7 @@ const printReport = () => {
                 </h3>
                 <div class="ai-content" v-loading="aiLoading">
                   <template v-if="aiAnalysis">
-                    <div class="ai-analysis-text" v-html="aiAnalysis.replace(/\n/g, '<br>')"></div>
+                    <div class="ai-analysis-text markdown-body" v-html="renderedAIAnalysis"></div>
                   </template>
                   <template v-else-if="!aiLoading">
                     <el-empty description="AI分析内容将在选择模块后自动生成" :image-size="60" />
@@ -932,7 +941,70 @@ const printReport = () => {
       .ai-analysis-text {
         line-height: 1.8;
         color: #303133;
-        white-space: pre-wrap;
+
+        /* Markdown 样式 */
+        :deep(.md-h1) {
+          font-size: 22px;
+          font-weight: 700;
+          color: #1a1a1a;
+          margin: 16px 0 12px 0;
+          padding-bottom: 8px;
+          border-bottom: 2px solid #409eff;
+        }
+
+        :deep(.md-h2) {
+          font-size: 18px;
+          font-weight: 600;
+          color: #303133;
+          margin: 14px 0 10px 0;
+          padding-left: 10px;
+          border-left: 4px solid #67c23a;
+        }
+
+        :deep(.md-h3) {
+          font-size: 16px;
+          font-weight: 600;
+          color: #303133;
+          margin: 12px 0 8px 0;
+        }
+
+        :deep(.md-h4) {
+          font-size: 15px;
+          font-weight: 500;
+          color: #606266;
+          margin: 10px 0 6px 0;
+        }
+
+        :deep(.md-p) {
+          font-size: 14px;
+          line-height: 1.8;
+          color: #303133;
+          margin: 8px 0;
+        }
+
+        :deep(.md-strong) {
+          font-weight: 600;
+          color: #1a1a1a;
+        }
+
+        :deep(.md-em) {
+          font-style: italic;
+          color: #606266;
+        }
+
+        :deep(.md-ul),
+        :deep(.md-ol) {
+          margin: 10px 0;
+          padding-left: 24px;
+        }
+
+        :deep(.md-li),
+        :deep(.md-li-ol) {
+          font-size: 14px;
+          line-height: 1.8;
+          color: #303133;
+          margin: 4px 0;
+        }
       }
     }
   }

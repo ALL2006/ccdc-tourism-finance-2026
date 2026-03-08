@@ -73,6 +73,20 @@ export interface Statistics {
     report_type: string
     count: number
   }>
+  chart_descriptions?: {
+    company_stats: {
+      title: string
+      description: string
+    }
+    year_distribution: {
+      title: string
+      description: string
+    }
+    type_distribution: {
+      title: string
+      description: string
+    }
+  }
 }
 
 // ==================== API方法 ====================

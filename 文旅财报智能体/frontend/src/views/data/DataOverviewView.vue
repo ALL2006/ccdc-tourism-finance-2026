@@ -40,6 +40,7 @@ onMounted(() => {
             <div class="summary-content">
               <div class="summary-value">{{ store.summary?.total_records?.toLocaleString() || 0 }}</div>
               <div class="summary-label">总记录数</div>
+              <div class="summary-desc">所有数据表记录总和</div>
             </div>
           </el-card>
         </el-col>
@@ -49,8 +50,9 @@ onMounted(() => {
               <el-icon :size="32"><Document /></el-icon>
             </div>
             <div class="summary-content">
-              <div class="summary-value">{{ store.tables.length }}</div>
+              <div class="summary-value">{{ store.tables?.length || Object.keys(store.summary?.tables || {}).length || 0 }}</div>
               <div class="summary-label">数据表</div>
+              <div class="summary-desc">财务、行情、ESG等表</div>
             </div>
           </el-card>
         </el-col>
@@ -60,8 +62,9 @@ onMounted(() => {
               <el-icon :size="32"><TrendCharts /></el-icon>
             </div>
             <div class="summary-content">
-              <div class="summary-value">{{ store.summary?.companies?.length || 8 }}</div>
+              <div class="summary-value">{{ store.summary?.companies?.length || store.statistics?.company_stats?.length || 0 }}</div>
               <div class="summary-label">覆盖公司</div>
+              <div class="summary-desc">文旅上市公司</div>
             </div>
           </el-card>
         </el-col>
@@ -71,8 +74,9 @@ onMounted(() => {
               <el-icon :size="32"><Calendar /></el-icon>
             </div>
             <div class="summary-content">
-              <div class="summary-value">32</div>
+              <div class="summary-value">{{ store.statistics?.year_distribution?.length || 0 }}</div>
               <div class="summary-label">年份数据</div>
+              <div class="summary-desc">{{ store.summary?.data_range?.description || '历史数据' }}</div>
             </div>
           </el-card>
         </el-col>

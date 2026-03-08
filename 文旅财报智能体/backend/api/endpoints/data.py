@@ -458,7 +458,7 @@ async def get_statistics():
     """
     获取数据统计信息
 
-    返回各类数据的统计图表所需数据
+    返回各类数据的统计图表所需数据，包含清晰的指标说明
     """
     try:
         import sqlite3
@@ -470,7 +470,8 @@ async def get_statistics():
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
-        # 各公司记录数统计
+        # ========== 1. 各公司财务数据记录数 ==========
+        # 统计每个公司在核心财务数据表中的记录条数
         cursor.execute("""
             SELECT c.company_name, COUNT(fd.id) as record_count
             FROM companies c
@@ -480,7 +481,8 @@ async def get_statistics():
         """)
         company_stats = [dict(row) for row in cursor.fetchall()]
 
-        # 年度数据分布
+        # ========== 2. 各年度财务报告数量分布 ==========
+        # 统计财务数据表中按报告日期年份分组的记录数量
         cursor.execute("""
             SELECT substr(report_date, 1, 4) as year, COUNT(*) as count
             FROM financial_data
@@ -490,20 +492,59 @@ async def get_statistics():
         """)
         year_distribution = [dict(row) for row in cursor.fetchall()]
 
-        # 数据类型分布
+        # ========== 3. 报告类型分布 ==========
+        # 统计不同类型财务报告的数量，并将类型代码转换为中文
+        # report_type: annual=年度报告, quarter/Q=季度报告
         cursor.execute("""
             SELECT report_type, COUNT(*) as count
             FROM financial_data
             GROUP BY report_type
         """)
-        type_distribution = [dict(row) for row in cursor.fetchall()]
+        raw_type_distribution = [dict(row) for row in cursor.fetchall()]
+
+        # 报告类型中文映射
+        report_type_map = {
+            'annual': '年度报告',
+            'quarter': '季度报告',
+            'Q': '季度报告',
+            'semi-annual': '半年度报告',
+            '': '未分类'
+        }
+
+        # 转换并合并相同类型（如 Q 和 quarter 都是季度报告）
+        type_count = {}
+        for item in raw_type_distribution:
+            original_type = item['report_type'] or ''
+            # 统一映射到中文类型
+            cn_type = report_type_map.get(original_type, original_type or '未分类')
+            type_count[cn_type] = type_count.get(cn_type, 0) + item['count']
+
+        type_distribution = [
+            {'report_type': k, 'count': v}
+            for k, v in sorted(type_count.items(), key=lambda x: -x[1])
+        ]
 
         conn.close()
 
         return {
             "company_stats": company_stats,
             "year_distribution": year_distribution,
-            "type_distribution": type_distribution
+            "type_distribution": type_distribution,
+            # 添加图表说明
+            "chart_descriptions": {
+                "company_stats": {
+                    "title": "各公司财务数据记录数",
+                    "description": "统计每个上市公司在核心财务数据表中的记录条数，包括年报、季报等所有财务报告数据"
+                },
+                "year_distribution": {
+                    "title": "各年度财务报告数量",
+                    "description": "按报告年份统计财务数据记录的数量分布，反映数据的时间覆盖范围"
+                },
+                "type_distribution": {
+                    "title": "报告类型分布",
+                    "description": "按报告类型（年度报告/季度报告等）统计数据记录数量"
+                }
+            }
         }
 
     except Exception as e:

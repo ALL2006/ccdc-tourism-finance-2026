@@ -41,7 +41,7 @@ class AnalysisService:
         self.tourism_analyzer = TourismAnalyzer()
         self.repo = FinanceRepository()
 
-    def analyze_company(self, stock_code: str) -> Dict[str, Any]:
+    def analyze_company(self, stock_code: str, year: Optional[int] = None) -> Dict[str, Any]:
         """
         对公司进行全面分析
 
@@ -50,6 +50,7 @@ class AnalysisService:
 
         Args:
             stock_code: 股票代码（如 "sh600054"）
+            year: 年份（可选，如 2024），用于筛选特定年份的财务数据
 
         Returns:
             Dict: 包含公司信息和各类分析结果
@@ -72,8 +73,29 @@ class AnalysisService:
         if not company:
             return {"error": f"未找到公司信息: {stock_code}"}
 
-        # 获取财务数据
-        data = self.repo.get_company_data(stock_code)
+        # 根据年份参数获取财务数据
+        if year:
+            # 指定年份：获取该年份及前一年的数据（用于计算增长率）
+            # 前一年数据用于同比计算
+            start_date = f"{year - 1}-01-01"
+            end_date = f"{year}-12-31"
+            all_data = self.repo.get_company_data(stock_code, start_date=start_date, end_date=end_date)
+
+            # 筛选出指定年份和前一年的数据
+            year_data = [d for d in all_data if d.get("report_date", "").startswith(str(year))]
+            prev_year_data = [d for d in all_data if d.get("report_date", "").startswith(str(year - 1))]
+
+            # 如果指定年份没有数据，返回错误
+            if not year_data:
+                return {"error": f"无 {year} 年财务数据: {stock_code}"}
+
+            # 将数据重新排列：指定年份的数据在前，前一年的数据在后
+            # 这样 data[0] 就是指定年份的最新数据
+            data = year_data + prev_year_data
+        else:
+            # 未指定年份：获取全部数据
+            data = self.repo.get_company_data(stock_code)
+
         if not data:
             return {"error": f"无财务数据: {stock_code}"}
 

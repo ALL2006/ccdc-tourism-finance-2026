@@ -17,6 +17,10 @@ class StockCodeRequest(BaseModel):
         ...,
         description="股票代码（如 sh600054）"
     )
+    year: Optional[int] = Field(
+        None,
+        description="年份（可选，如 2024），用于筛选特定年份的财务数据"
+    )
 
     @field_validator('stock_code')
     @classmethod

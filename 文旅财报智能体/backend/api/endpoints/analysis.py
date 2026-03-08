@@ -149,7 +149,7 @@ async def get_full_analysis(
     - 文旅特色分析
     - 综合摘要
     """
-    result = service.analyze_company(request.stock_code)
+    result = service.analyze_company(request.stock_code, year=request.year)
 
     if "error" in result:
         raise NotFoundException(result["error"])

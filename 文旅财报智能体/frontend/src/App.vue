@@ -77,9 +77,9 @@ const toggleSidebar = (event: Event) => {
     <!-- 侧边栏 -->
     <el-aside class="app-sidebar" :style="{ width: sidebarWidth }">
       <!-- Logo区域 + 收起按钮 -->
-      <div class="sidebar-header">
+      <div class="sidebar-header" :class="{ collapsed: isCollapsed }">
         <div class="header-logo" @click="handleNavigate('/investor')">
-          <el-icon :size="isCollapsed ? 24 : 28" color="#409eff">
+          <el-icon :size="isCollapsed ? 28 : 28" color="#409eff">
             <DataAnalysis />
           </el-icon>
           <transition name="slide-fade">
@@ -93,6 +93,7 @@ const toggleSidebar = (event: Event) => {
         <el-icon
           :size="18"
           class="toggle-btn"
+          :class="{ centered: isCollapsed }"
           @click="toggleSidebar"
         >
           <Fold v-if="!isCollapsed" />
@@ -101,23 +102,30 @@ const toggleSidebar = (event: Event) => {
       </div>
 
       <!-- 导航菜单 -->
-      <nav class="sidebar-nav">
-        <div
+      <nav class="sidebar-nav" :class="{ collapsed: isCollapsed }">
+        <el-tooltip
           v-for="item in menuItems"
           :key="item.path"
-          :class="['nav-item', { active: activeMenu === item.path }]"
-          @click="handleNavigate(item.path)"
+          :content="item.title + ' - ' + item.subtitle"
+          :disabled="!isCollapsed"
+          placement="right"
+          :show-after="300"
         >
-          <el-icon :size="24">
-            <component :is="item.icon" />
-          </el-icon>
-          <transition name="slide-fade">
-            <div v-show="!isCollapsed" class="nav-text">
-              <span class="nav-title">{{ item.title }}</span>
-              <span class="nav-subtitle">{{ item.subtitle }}</span>
-            </div>
-          </transition>
-        </div>
+          <div
+            :class="['nav-item', { active: activeMenu === item.path }]"
+            @click="handleNavigate(item.path)"
+          >
+            <el-icon :size="24">
+              <component :is="item.icon" />
+            </el-icon>
+            <transition name="slide-fade">
+              <div v-show="!isCollapsed" class="nav-text">
+                <span class="nav-title">{{ item.title }}</span>
+                <span class="nav-subtitle">{{ item.subtitle }}</span>
+              </div>
+            </transition>
+          </div>
+        </el-tooltip>
       </nav>
     </el-aside>
 
@@ -158,6 +166,19 @@ const toggleSidebar = (event: Event) => {
     gap: var(--spacing-sm);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     min-height: 70px;
+    transition: all 0.3s ease;
+
+    &.collapsed {
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--spacing-md);
+      padding: var(--spacing-md);
+
+      .header-logo {
+        justify-content: center;
+        width: 100%;
+      }
+    }
 
     .header-logo {
       display: flex;
@@ -203,6 +224,12 @@ const toggleSidebar = (event: Event) => {
         color: #ffffff;
         background-color: rgba(255, 255, 255, 0.1);
       }
+
+      &.centered {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      }
     }
   }
 
@@ -212,6 +239,18 @@ const toggleSidebar = (event: Event) => {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sm);
+
+    &.collapsed {
+      padding: var(--spacing-md);
+      align-items: center;
+
+      .nav-item {
+        justify-content: center;
+        padding: var(--spacing-md);
+        width: 48px;
+        height: 48px;
+      }
+    }
 
     .nav-item {
       display: flex;

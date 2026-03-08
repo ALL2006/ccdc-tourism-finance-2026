@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElSelect, ElOption, ElButton, ElMessage, ElEmpty, ElTag } from 'element-plus'
-import { Refresh, Calendar } from '@element-plus/icons-vue'
+import { ElSelect, ElOption, ElButton, ElMessage, ElEmpty } from 'element-plus'
+import { Refresh } from '@element-plus/icons-vue'
 import TerminalHeader from '@/components/terminal/TerminalHeader.vue'
 import TerminalMetricCard from '@/components/terminal/TerminalMetricCard.vue'
 import TerminalDimensionBar from '@/components/terminal/TerminalDimensionBar.vue'
@@ -34,7 +34,6 @@ const historyTrend = ref<HistoryTrendData>({
 // ==================== 年份选择 ====================
 const availableYears = [2024, 2023, 2022, 2021, 2020]
 const selectedYear = ref<number>(2024)
-const reportPeriod = computed(() => `${selectedYear.value}年年报`)
 
 // 趋势图展开状态
 const showTrendChart = ref(false)
@@ -209,7 +208,11 @@ const refreshData = async () => {
 const loadAnalysisData = async (stockCode: string) => {
   loading.value = true
   try {
-    const result = await analysisApi.getFullAnalysis({ stock_code: stockCode })
+    // 传递年份参数到后端API
+    const result = await analysisApi.getFullAnalysis({
+      stock_code: stockCode,
+      year: selectedYear.value
+    })
     analysisStore.setCurrentAnalysis(result)
     companyStore.setSelectedCompany(stockCode)
 
@@ -270,10 +273,6 @@ watch(selectedYear, () => {
       <div class="toolbar">
         <div class="toolbar-left">
           <div class="toolbar-title">企业财务分析</div>
-          <ElTag type="info" size="small" class="data-source-tag">
-            <el-icon><Calendar /></el-icon>
-            {{ reportPeriod }}
-          </ElTag>
         </div>
         <div class="toolbar-actions">
           <ElSelect v-model="selectedYear" placeholder="选择年份" size="default" style="width: 110px">
@@ -481,19 +480,6 @@ watch(selectedYear, () => {
         font-size: 16px;
         font-weight: 600;
         color: #1a1a1a;
-      }
-
-      .data-source-tag {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        background: #fff7e6;
-        border-color: #ffd591;
-        color: #d46b08;
-
-        .el-icon {
-          font-size: 12px;
-        }
       }
     }
 

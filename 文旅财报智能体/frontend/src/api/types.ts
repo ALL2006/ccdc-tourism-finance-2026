@@ -216,6 +216,7 @@ export interface ReportResponse {
 // API 请求类型
 export interface StockCodeRequest {
   stock_code: string
+  year?: number  // 可选的年份参数，用于筛选特定年份数据
 }
 
 export interface StockCodesRequest {

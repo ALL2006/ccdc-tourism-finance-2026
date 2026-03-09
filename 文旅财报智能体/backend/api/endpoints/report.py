@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 from typing import Annotated
 from datetime import datetime
+from urllib.parse import quote
 import io
 
 # 添加backend到路径
@@ -138,16 +139,16 @@ async def export_pdf_report(
             company_name
         )
 
-        # 设置文件名
+        # 设置文件名（使用RFC 5987标准编码，解决中文乱码）
         filename = f"{company_name}_财务分析报告_{datetime.now().strftime('%Y%m%d')}.pdf"
-        filename_utf8 = filename.encode('utf-8').decode('latin-1')
+        filename_encoded = quote(filename)
 
         # 返回PDF文件
         return Response(
             content=pdf_data,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f"attachment; filename={filename_utf8}"
+                "Content-Disposition": f"attachment; filename*=UTF-8''{filename_encoded}"
             }
         )
 
@@ -189,16 +190,16 @@ async def export_excel_report(
             company_name
         )
 
-        # 设置文件名
+        # 设置文件名（使用RFC 5987标准编码，解决中文乱码）
         filename = f"{company_name}_财务分析报告_{datetime.now().strftime('%Y%m%d')}.xlsx"
-        filename_utf8 = filename.encode('utf-8').decode('latin-1')
+        filename_encoded = quote(filename)
 
         # 返回Excel文件
         return Response(
             content=excel_data,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={
-                "Content-Disposition": f"attachment; filename={filename_utf8}"
+                "Content-Disposition": f"attachment; filename*=UTF-8''{filename_encoded}"
             }
         )
 
@@ -246,13 +247,14 @@ async def export_esg_pdf_report(
         # 设置文件名
         filename = f"{company_name}_ESG分析报告_{datetime.now().strftime('%Y%m%d')}.pdf"
         filename_utf8 = filename.encode('utf-8').decode('latin-1')
+        filename_encoded = quote(filename)
 
         # 返回PDF文件
         return Response(
             content=pdf_data,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f"attachment; filename={filename_utf8}"
+                "Content-Disposition": f"attachment; filename*=UTF-8''{filename_encoded}"
             }
         )
 
@@ -298,16 +300,16 @@ async def export_esg_excel_report(
             company_name
         )
 
-        # 设置文件名
+        # 设置文件名（使用RFC 5987标准编码，解决中文乱码）
         filename = f"{company_name}_ESG分析报告_{datetime.now().strftime('%Y%m%d')}.xlsx"
-        filename_utf8 = filename.encode('utf-8').decode('latin-1')
+        filename_encoded = quote(filename)
 
         # 返回Excel文件
         return Response(
             content=excel_data,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={
-                "Content-Disposition": f"attachment; filename={filename_utf8}"
+                "Content-Disposition": f"attachment; filename*=UTF-8''{filename_encoded}"
             }
         )
 
@@ -354,14 +356,15 @@ async def export_comparison_pdf(
                 company_name
             )
 
+            # 设置文件名（使用RFC 5987标准编码，解决中文乱码）
             filename = f"多公司对比报告_{datetime.now().strftime('%Y%m%d')}.pdf"
-            filename_utf8 = filename.encode('utf-8').decode('latin-1')
+            filename_encoded = quote(filename)
 
             return Response(
                 content=pdf_data,
                 media_type="application/pdf",
                 headers={
-                    "Content-Disposition": f"attachment; filename={filename_utf8}"
+                    "Content-Disposition": f"attachment; filename*=UTF-8''{filename_encoded}"
                 }
             )
         else:
@@ -690,13 +693,14 @@ ESG评估：
         # 设置文件名
         filename = f"{company_name}_完整诊断报告_{datetime.now().strftime('%Y%m%d')}.pdf"
         filename_utf8 = filename.encode('utf-8').decode('latin-1')
+        filename_encoded = quote(filename)
 
         # 返回PDF文件
         return Response(
             content=pdf_data,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f"attachment; filename={filename_utf8}"
+                "Content-Disposition": f"attachment; filename*=UTF-8''{filename_encoded}"
             }
         )
 

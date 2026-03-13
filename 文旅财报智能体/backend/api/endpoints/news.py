@@ -230,65 +230,227 @@ def get_calendar_events_sync() -> List[dict]:
     events = []
 
     try:
-        # 获取业绩预告数据
         today = datetime.now()
-        current_quarter = (today.month - 1) // 3 + 1
         current_year = today.year
+        current_month = today.month
 
-        # 尝试获取财报预约披露日期
+        # ==================== 1. 财报周期事件 ====================
+        # 年报披露截止日（4月30日）
+        annual_report_deadline = datetime(current_year, 4, 30)
+        if annual_report_deadline > today:
+            events.append({
+                'date': annual_report_deadline.strftime('%Y-%m-%d'),
+                'title': f'{current_year}年年报披露截止',
+                'company': None,
+                'type': '财报周期',
+                'importance': 'high',
+                'description': 'A股上市公司年度报告披露截止日'
+            })
+
+        # 一季报披露期（4月）
+        if current_month <= 4:
+            events.append({
+                'date': datetime(current_year, 4, 15).strftime('%Y-%m-%d'),
+                'title': '一季报密集披露期',
+                'company': None,
+                'type': '财报周期',
+                'importance': 'high',
+                'description': '文旅板块上市公司一季报预约披露期开始'
+            })
+
+        # 半年报披露期（7-8月）
+        if current_month <= 8:
+            semi_start = datetime(current_year, 7, 1) if current_month <= 7 else today
+            semi_end = datetime(current_year, 8, 31)
+            if semi_end > today:
+                events.append({
+                    'date': semi_start.strftime('%Y-%m-%d'),
+                    'title': '半年报披露期开始',
+                    'company': None,
+                    'type': '财报周期',
+                    'importance': 'high',
+                    'description': 'A股上市公司半年度报告披露期开始'
+                })
+                events.append({
+                    'date': semi_end.strftime('%Y-%m-%d'),
+                    'title': '半年报披露截止',
+                    'company': None,
+                    'type': '财报周期',
+                    'importance': 'medium',
+                    'description': 'A股上市公司半年度报告披露截止日'
+                })
+
+        # 三季报披露期（10月）
+        if current_month <= 10:
+            q3_date = datetime(current_year, 10, 15)
+            if q3_date > today:
+                events.append({
+                    'date': q3_date.strftime('%Y-%m-%d'),
+                    'title': '三季报披露期开始',
+                    'company': None,
+                    'type': '财报周期',
+                    'importance': 'medium',
+                    'description': 'A股上市公司三季度报告披露期开始'
+                })
+
+        # ==================== 2. 行业数据发布事件 ====================
+        # 清明假期（4月初）
+        qingming = datetime(current_year, 4, 7)
+        if qingming > today:
+            events.append({
+                'date': qingming.strftime('%Y-%m-%d'),
+                'title': '清明假期旅游数据发布',
+                'company': None,
+                'type': '行业数据',
+                'importance': 'medium',
+                'description': '文化和旅游部发布清明假期旅游市场数据'
+            })
+
+        # 五一假期（5月初）
+        mayday = datetime(current_year, 5, 6)
+        if mayday > today:
+            events.append({
+                'date': mayday.strftime('%Y-%m-%d'),
+                'title': '五一假期旅游数据发布',
+                'company': None,
+                'type': '行业数据',
+                'importance': 'high',
+                'description': '文化和旅游部发布五一假期旅游市场数据'
+            })
+
+        # 端午假期（6月）
+        duanwu = datetime(current_year, 6, 2)
+        if duanwu > today:
+            events.append({
+                'date': duanwu.strftime('%Y-%m-%d'),
+                'title': '端午假期旅游数据发布',
+                'company': None,
+                'type': '行业数据',
+                'importance': 'medium',
+                'description': '文化和旅游部发布端午假期旅游市场数据'
+            })
+
+        # 暑期旅游数据（7-8月）
+        summer = datetime(current_year, 7, 15)
+        if summer > today:
+            events.append({
+                'date': summer.strftime('%Y-%m-%d'),
+                'title': '暑期旅游市场监测',
+                'company': None,
+                'type': '行业数据',
+                'importance': 'medium',
+                'description': '暑期旅游高峰期，关注文旅部市场监测数据'
+            })
+
+        # 中秋国庆假期（10月初）
+        national_day = datetime(current_year, 10, 8)
+        if national_day > today:
+            events.append({
+                'date': national_day.strftime('%Y-%m-%d'),
+                'title': '国庆假期旅游数据发布',
+                'company': None,
+                'type': '行业数据',
+                'importance': 'high',
+                'description': '文化和旅游部发布国庆假期旅游市场数据'
+            })
+
+        # 年度旅游统计（次年1月）
+        yearly_stat = datetime(current_year + 1, 1, 20)
+        if yearly_stat > today:
+            events.append({
+                'date': yearly_stat.strftime('%Y-%m-%d'),
+                'title': f'{current_year}年度旅游统计发布',
+                'company': None,
+                'type': '行业数据',
+                'importance': 'high',
+                'description': '文化和旅游部发布上一年度旅游市场统计数据'
+            })
+
+        # ==================== 3. 各公司财报预估日期 ====================
+        # 基于历史规律预估各公司财报披露日期
+        company_report_dates = [
+            # 一季报（通常4月中下旬）
+            {'company': '黄山旅游', 'date': datetime(current_year, 4, 25), 'report': '一季报'},
+            {'company': '峨眉山A', 'date': datetime(current_year, 4, 22), 'report': '一季报'},
+            {'company': '云南旅游', 'date': datetime(current_year, 4, 28), 'report': '一季报'},
+            {'company': '中青旅', 'date': datetime(current_year, 4, 26), 'report': '一季报'},
+            {'company': '中国中免', 'date': datetime(current_year, 4, 28), 'report': '一季报'},
+            {'company': '宋城演艺', 'date': datetime(current_year, 4, 24), 'report': '一季报'},
+            {'company': '华侨城A', 'date': datetime(current_year, 4, 29), 'report': '一季报'},
+            {'company': '锦江酒店', 'date': datetime(current_year, 4, 27), 'report': '一季报'},
+            # 半年报（通常8月）
+            {'company': '黄山旅游', 'date': datetime(current_year, 8, 22), 'report': '半年报'},
+            {'company': '峨眉山A', 'date': datetime(current_year, 8, 18), 'report': '半年报'},
+            {'company': '中国中免', 'date': datetime(current_year, 8, 28), 'report': '半年报'},
+            {'company': '宋城演艺', 'date': datetime(current_year, 8, 25), 'report': '半年报'},
+        ]
+
+        for item in company_report_dates:
+            if item['date'] > today:
+                events.append({
+                    'date': item['date'].strftime('%Y-%m-%d'),
+                    'title': f"{item['company']} {item['report']}披露",
+                    'company': item['company'],
+                    'type': '财报发布',
+                    'importance': 'high' if '半年报' in item['report'] else 'medium',
+                    'description': f"{item['company']}{current_year}年{item['report']}预计披露日期"
+                })
+
+        # ==================== 4. 股东大会（预估） ====================
+        # 年度股东大会通常在4-6月
+        for company_name in COMPANIES.values():
+            agm_date = datetime(current_year, 5, 15)
+            if agm_date > today:
+                events.append({
+                    'date': agm_date.strftime('%Y-%m-%d'),
+                    'title': f"{company_name['name']} 年度股东大会",
+                    'company': company_name['name'],
+                    'type': '股东大会',
+                    'importance': 'low',
+                    'description': f"{company_name['name']}{current_year}年度股东大会（预估）"
+                })
+
+        # ==================== 5. 尝试获取真实财报预约日期 ====================
         try:
-            # 获取所有A股的财报预约日期
             df = ak.stock_em_yjkb(date=today.strftime('%Y%m%d'))
             if df is not None and len(df) > 0:
-                # 筛选我们关注的8家公司
                 for code, info in COMPANIES.items():
                     ak_code = info['ak_code']
                     company_df = df[df['股票代码'].str.contains(ak_code, na=False)]
                     if not company_df.empty:
                         row = company_df.iloc[0]
-                        events.append({
-                            'date': str(row.get('预约披露日期', '')),
-                            'title': f"{info['name']} 财报披露",
-                            'company': info['name'],
-                            'type': '财报发布',
-                            'importance': 'high',
-                            'description': f"{row.get('报告期', '')}财务报告披露"
-                        })
+                        report_date = str(row.get('预约披露日期', ''))
+                        if report_date and report_date != 'nan':
+                            # 检查是否已存在相同日期的事件，避免重复
+                            existing = [e for e in events if e['company'] == info['name'] and e['date'] == report_date]
+                            if not existing:
+                                events.append({
+                                    'date': report_date,
+                                    'title': f"{info['name']} 财报披露",
+                                    'company': info['name'],
+                                    'type': '财报发布',
+                                    'importance': 'high',
+                                    'description': f"{row.get('报告期', '')}财务报告披露"
+                                })
         except Exception as e:
             logger.warning(f"获取财报预约日期失败: {e}")
-
-        # 添加一些基于日历的固定事件
-        # 计算下一个财报季
-        if current_quarter < 4:
-            next_quarter_start = datetime(current_year, current_quarter * 3 + 1, 1)
-        else:
-            next_quarter_start = datetime(current_year + 1, 1, 1)
-
-        events.append({
-            'date': (today + timedelta(days=30)).strftime('%Y-%m-%d'),
-            'title': '一季报密集披露期',
-            'company': None,
-            'type': '财报周期',
-            'importance': 'high',
-            'description': '文旅板块一季报预约披露期开始'
-        })
-
-        events.append({
-            'date': (today + timedelta(days=60)).strftime('%Y-%m-%d'),
-            'title': '五一假期旅游数据发布',
-            'company': None,
-            'type': '行业数据',
-            'importance': 'high',
-            'description': '文化和旅游部发布五一假期旅游市场数据'
-        })
 
     except Exception as e:
         logger.error(f"获取日历事件失败: {e}")
 
-    # 按日期排序
-    events.sort(key=lambda x: x.get('date', ''))
+    # 去重（按日期+标题）
+    seen = set()
+    unique_events = []
+    for event in events:
+        key = (event['date'], event['title'])
+        if key not in seen:
+            seen.add(key)
+            unique_events.append(event)
 
-    return events
+    # 按日期排序
+    unique_events.sort(key=lambda x: x.get('date', ''))
+
+    return unique_events
 
 
 @router.get("/market")

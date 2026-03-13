@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import { onMounted, computed } from 'vue'
-import { ElRow, ElCol, ElCard, ElButton, ElStatistic } from 'element-plus'
-import { TrendCharts, Star, Top, DataAnalysis } from '@element-plus/icons-vue'
+import { onMounted, computed, ref } from 'vue'
+import { ElRow, ElCol, ElCard, ElButton, ElStatistic, ElTabs, ElTabPane } from 'element-plus'
+import { TrendCharts, Star, Top, DataAnalysis, Grid, DataLine } from '@element-plus/icons-vue'
 import CompanyCardEnhanced from '@/components/CompanyCardEnhanced.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
+import ComparisonView from '@/components/ComparisonView.vue'
+import ComparisonTable from '@/components/ComparisonTable.vue'
+import ComparisonAIAnalysis from '@/components/ComparisonAIAnalysis.vue'
 import { useInvestorStore } from '@/stores/investor'
 import { useOnboardingStore } from '@/stores/onboarding'
 
 const investorStore = useInvestorStore()
 const onboardingStore = useOnboardingStore()
+
+// 当前激活的Tab
+const activeTab = ref('overview')
 
 onMounted(() => {
   investorStore.loadCompaniesData()
@@ -103,7 +109,7 @@ const startTour = () => {
         </div>
         <div class="hint-item">
           <span class="hint-icon">📈</span>
-          <span class="hint-text">分析<strong>盈利能力</strong>、<strong>成长性</strong>、<strong>风险</strong></span>
+          <span class="hint-text">切换到<strong>公司对比</strong>进行多公司分析</span>
         </div>
         <div class="hint-item">
           <span class="hint-icon">🤖</span>
@@ -112,41 +118,86 @@ const startTour = () => {
       </div>
     </el-card>
 
-    <!-- 加载状态 -->
-    <LoadingSpinner v-if="investorStore.loading" text="正在加载公司数据..." />
+    <!-- Tab切换区域 -->
+    <el-card class="main-tabs-card">
+      <el-tabs v-model="activeTab" class="main-tabs">
+        <el-tab-pane name="overview">
+          <template #label>
+            <span class="tab-label">
+              <el-icon><Grid /></el-icon>
+              <span>公司概览</span>
+            </span>
+          </template>
 
-    <!-- 公司卡片列表 -->
-    <template v-else>
-      <div v-if="investorStore.companiesData.length > 0" class="companies-section">
-        <h2 class="section-title">上市公司概览</h2>
-        <el-row :gutter="20">
-          <el-col
-            v-for="(item, index) in investorStore.companiesData"
-            :key="item.company.stock_code"
-            :xs="24"
-            :sm="12"
-            :md="8"
-            :lg="6"
-            class="company-col"
-          >
-            <CompanyCardEnhanced
-              :company="item.company"
-              :health-score="item.healthScore"
-              :health-level="item.healthLevel"
-              :revenue="item.revenue"
-              :revenue-growth="item.revenueGrowth"
-              :net-profit="item.netProfit"
-              :roe="item.roe"
-              :index="index"
+          <!-- 加载状态 -->
+          <LoadingSpinner v-if="investorStore.loading" text="正在加载公司数据..." />
+
+          <!-- 公司卡片列表 -->
+          <template v-else>
+            <div v-if="investorStore.companiesData.length > 0" class="companies-section">
+              <el-row :gutter="20">
+                <el-col
+                  v-for="(item, index) in investorStore.companiesData"
+                  :key="item.company.stock_code"
+                  :xs="24"
+                  :sm="12"
+                  :md="8"
+                  :lg="6"
+                  class="company-col"
+                >
+                  <CompanyCardEnhanced
+                    :company="item.company"
+                    :health-score="item.healthScore"
+                    :health-level="item.healthLevel"
+                    :revenue="item.revenue"
+                    :revenue-growth="item.revenueGrowth"
+                    :net-profit="item.netProfit"
+                    :roe="item.roe"
+                    :index="index"
+                  />
+                </el-col>
+              </el-row>
+            </div>
+
+            <el-empty v-else description="暂无公司数据" :image-size="200" />
+          </template>
+        </el-tab-pane>
+
+        <el-tab-pane name="comparison">
+          <template #label>
+            <span class="tab-label">
+              <el-icon><DataLine /></el-icon>
+              <span>公司对比</span>
+            </span>
+          </template>
+
+          <!-- 对比选择界面 -->
+          <ComparisonView
+            v-if="!investorStore.comparisonState.isActive"
+            @compare="investorStore.startComparison"
+          />
+
+          <!-- 对比结果界面 -->
+          <div v-else class="comparison-results">
+            <el-button @click="investorStore.resetComparison" style="margin-bottom: 16px;">
+              ← 重新选择公司
+            </el-button>
+
+            <ComparisonTable
+              :data="investorStore.comparisonState.data || {}"
+              :loading="investorStore.comparisonState.loading"
             />
-          </el-col>
-        </el-row>
-      </div>
 
-      <el-card v-else class="empty-card">
-        <el-empty description="暂无公司数据" :image-size="200" />
-      </el-card>
-    </template>
+            <ComparisonAIAnalysis
+              :analysis="investorStore.comparisonState.aiAnalysis"
+              :insights="investorStore.comparisonState.insights"
+              :loading="investorStore.comparisonState.loading"
+              :error="investorStore.comparisonState.error"
+            />
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+    </el-card>
   </div>
 </template>
 
@@ -344,12 +395,91 @@ const startTour = () => {
     margin-bottom: 16px;
   }
 
-  .empty-card {
+  // 主Tab卡片
+  .main-tabs-card {
     flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
+    border-radius: 16px;
+    border: none;
+    overflow: hidden;
+
+    :deep(.el-card__body) {
+      padding: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .main-tabs {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+
+      :deep(.el-tabs__header) {
+        margin: 0;
+        padding: 0 20px;
+        background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+        border-bottom: 1px solid var(--border-lighter);
+
+        .el-tabs__nav-wrap::after {
+          display: none;
+        }
+
+        .el-tabs__item {
+          height: 56px;
+          line-height: 56px;
+          padding: 0 24px;
+          font-size: 15px;
+          font-weight: 500;
+          color: var(--text-secondary);
+          transition: all 0.3s ease;
+
+          .tab-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            .el-icon {
+              font-size: 18px;
+            }
+          }
+
+          &:hover {
+            color: #667eea;
+          }
+
+          &.is-active {
+            color: #667eea;
+            font-weight: 600;
+
+            .tab-label .el-icon {
+              transform: scale(1.1);
+            }
+          }
+        }
+
+        .el-tabs__active-bar {
+          height: 3px;
+          background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+          border-radius: 2px;
+        }
+      }
+
+      :deep(.el-tabs__content) {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+
+        .el-tab-pane {
+          height: 100%;
+        }
+      }
+    }
+  }
+
+  // 对比结果区域
+  .comparison-results {
+    flex: 1;
+    overflow-y: auto;
   }
 }
 

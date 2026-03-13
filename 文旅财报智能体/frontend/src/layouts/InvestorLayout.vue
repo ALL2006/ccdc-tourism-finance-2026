@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { TrendCharts, Newspaper } from '@element-plus/icons-vue'
+import { TrendCharts, Notification } from '@element-plus/icons-vue'
 import OnboardingTour from '@/components/OnboardingTour.vue'
 import { useOnboardingStore } from '@/stores/onboarding'
 
@@ -11,7 +11,7 @@ const onboardingStore = useOnboardingStore()
 // 导航项配置 - 2个模块（公司对比和智能问数已内嵌到投资概览）
 const navItems = [
   { path: '/investor/overview', title: '投资概览', icon: TrendCharts, tourKey: 'nav-overview' },
-  { path: '/investor/news', title: '实时资讯', icon: Newspaper, tourKey: 'nav-news' }
+  { path: '/investor/news', title: '实时资讯', icon: Notification, tourKey: 'nav-news' }
 ]
 
 // 判断当前激活的导航项

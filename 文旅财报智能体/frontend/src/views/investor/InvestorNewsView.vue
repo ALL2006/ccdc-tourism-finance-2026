@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import { ElCard, ElTag, ElTabs, ElTabPane, ElSkeleton, ElEmpty, ElIcon } from 'element-plus'
+import { ElCard, ElTag, ElTabs, ElTabPane, ElSkeleton, ElEmpty, ElIcon, ElTooltip } from 'element-plus'
 import {
   TrendCharts,
   Document,
@@ -220,11 +220,15 @@ onMounted(async () => {
             </div>
             <div class="stock-price">
               <div class="price-row">
-                <span class="price-label">股价</span>
+                <el-tooltip content="当日收盘价（每股价格）" placement="top">
+                  <span class="price-label">股价</span>
+                </el-tooltip>
                 <span class="price-value">{{ stock.current_price.toFixed(2) }} 元</span>
               </div>
               <div class="change-row">
-                <span class="change-label">涨跌</span>
+                <el-tooltip content="相比前一交易日收盘价的涨跌幅度" placement="top">
+                  <span class="change-label">涨跌</span>
+                </el-tooltip>
                 <span
                   class="change-value"
                   :style="{ color: getChangeColor(stock.change_pct) }"
@@ -238,11 +242,15 @@ onMounted(async () => {
             </div>
             <div class="stock-meta">
               <div class="meta-item">
-                <span class="meta-label">成交量</span>
+                <el-tooltip :content="`当日成交量（1手=100股，共${(stock.volume / 10000).toFixed(0)}万手≈${(stock.volume * 100 / 10000).toFixed(0)}万股）`" placement="top">
+                  <span class="meta-label">成交量</span>
+                </el-tooltip>
                 <span class="meta-value">{{ (stock.volume / 10000).toFixed(0) }}万手</span>
               </div>
               <div class="meta-item">
-                <span class="meta-label">市值</span>
+                <el-tooltip content="公司总市值 = 股价 × 总股本" placement="top">
+                  <span class="meta-label">市值</span>
+                </el-tooltip>
                 <span class="meta-value">{{ stock.market_cap ? stock.market_cap.toFixed(0) + '亿' : '--' }}</span>
               </div>
             </div>

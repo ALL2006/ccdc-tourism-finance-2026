@@ -354,7 +354,6 @@ onMounted(async () => {
   gap: 20px;
   padding: 20px;
   // 移除内部滚动，让父容器处理整体滚动
-}
 
   .page-header {
     display: flex;

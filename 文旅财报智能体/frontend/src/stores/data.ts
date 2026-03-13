@@ -213,12 +213,12 @@ export const useDataStore = defineStore('data', () => {
   const dataTypeChartOptions = computed(() => {
     if (!statistics.value) return {}
 
-    const data = statistics.value.type_distribution
-    const description = statistics.value.chart_descriptions?.type_distribution?.description || '按报告类型统计数据量'
+    const data = statistics.value.table_distribution
+    const description = statistics.value.chart_descriptions?.table_distribution?.description || '展示各数据表的记录数量'
 
     return {
       title: {
-        text: '报告类型分布',
+        text: '数据表记录分布',
         subtext: description,
         subtextStyle: {
           color: '#909399',
@@ -227,33 +227,42 @@ export const useDataStore = defineStore('data', () => {
         left: 'center'
       },
       tooltip: {
-        trigger: 'item' as const,
-        formatter: '{b}: <b>{c}</b> 条 ({d}%)'
+        trigger: 'axis' as const,
+        axisPointer: { type: 'shadow' as const },
+        formatter: '{b}: <b>{c}</b> 条'
       },
-      legend: {
-        orient: 'vertical' as const,
-        left: 'left',
-        top: 'middle'
+      grid: {
+        left: '3%',
+        right: '4%',
+        bottom: '3%',
+        containLabel: true
+      },
+      xAxis: {
+        type: 'category' as const,
+        data: data.map(item => item.table_name),
+        axisLabel: {
+          rotate: 30,
+          fontSize: 11
+        }
+      },
+      yAxis: {
+        type: 'value' as const,
+        name: '记录数'
       },
       series: [{
-        name: '报告类型',
-        type: 'pie' as const,
-        radius: ['40%', '70%'],
-        center: ['60%', '50%'],
-        avoidLabelOverlap: false,
+        name: '记录数',
+        type: 'bar' as const,
+        data: data.map(item => item.count),
         itemStyle: {
-          borderRadius: 10,
-          borderColor: '#fff',
-          borderWidth: 2
-        },
-        label: {
-          show: true,
-          formatter: '{b}\n{d}%'
-        },
-        data: data.map((item) => ({
-          name: item.report_type || '未知',
-          value: item.count
-        }))
+          color: {
+            type: 'linear' as const,
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: '#f093fb' },
+              { offset: 1, color: '#f5576c' }
+            ]
+          }
+        }
       }]
     }
   })

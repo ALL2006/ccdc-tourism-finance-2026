@@ -29,6 +29,7 @@ from api.endpoints import esg
 from api.endpoints import comparison
 from api.endpoints import data
 from api.endpoints import news
+from api.endpoints import auth  # 新增认证路由
 
 
 @asynccontextmanager
@@ -69,6 +70,7 @@ app.add_exception_handler(ValidationError, validation_exception_handler)
 app.add_exception_handler(Exception, general_exception_handler)
 
 # 注册路由，添加/api前缀
+app.include_router(auth.router, prefix="/api")  # 认证路由
 app.include_router(analysis.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
 app.include_router(report.router, prefix="/api")

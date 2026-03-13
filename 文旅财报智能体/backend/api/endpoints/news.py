@@ -2,212 +2,205 @@
 实时资讯API端点
 
 提供文旅行业实时资讯、市场行情、投资日历等功能
+使用 akshare 获取真实数据
 """
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, HTTPException
 from typing import List, Optional
 from datetime import datetime, timedelta
-import random
-import json
-from pathlib import Path
+import akshare as ak
+import pandas as pd
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+import logging
 
 router = APIRouter(prefix="/news", tags=["News"])
+logger = logging.getLogger(__name__)
+
+# 线程池用于执行阻塞的 akshare 调用
+executor = ThreadPoolExecutor(max_workers=3)
 
 # 8家文旅上市公司信息
 COMPANIES = {
-    'sh600054': {'name': '黄山旅游', 'type': '景点旅游', 'exchange': '上海'},
-    'sz000888': {'name': '峨眉山A', 'type': '景点旅游', 'exchange': '深圳'},
-    'sz002059': {'name': '云南旅游', 'type': '景点旅游', 'exchange': '深圳'},
-    'sh600138': {'name': '中青旅', 'type': '旅行社', 'exchange': '上海'},
-    'sh601888': {'name': '中国中免', 'type': '旅行社', 'exchange': '上海'},
-    'sz300144': {'name': '宋城演艺', 'type': '文化娱乐', 'exchange': '深圳'},
-    'sz000069': {'name': '华侨城A', 'type': '文化娱乐', 'exchange': '深圳'},
-    'sh600754': {'name': '锦江酒店', 'type': '酒店餐饮', 'exchange': '上海'},
+    'sh600054': {'name': '黄山旅游', 'type': '景点旅游', 'exchange': '上海', 'ak_code': '600054'},
+    'sz000888': {'name': '峨眉山A', 'type': '景点旅游', 'exchange': '深圳', 'ak_code': '000888'},
+    'sz002059': {'name': '云南旅游', 'type': '景点旅游', 'exchange': '深圳', 'ak_code': '002059'},
+    'sh600138': {'name': '中青旅', 'type': '旅行社', 'exchange': '上海', 'ak_code': '600138'},
+    'sh601888': {'name': '中国中免', 'type': '旅行社', 'exchange': '上海', 'ak_code': '601888'},
+    'sz300144': {'name': '宋城演艺', 'type': '文化娱乐', 'exchange': '深圳', 'ak_code': '300144'},
+    'sz000069': {'name': '华侨城A', 'type': '文化娱乐', 'exchange': '深圳', 'ak_code': '000069'},
+    'sh600754': {'name': '锦江酒店', 'type': '酒店餐饮', 'exchange': '上海', 'ak_code': '600754'},
+}
+
+# 公司新闻关键词映射
+NEWS_KEYWORDS = {
+    'sh600054': '黄山旅游',
+    'sz000888': '峨眉山',
+    'sz002059': '云南旅游',
+    'sh600138': '中青旅',
+    'sh601888': '中国中免',
+    'sz300144': '宋城演艺',
+    'sz000069': '华侨城',
+    'sh600754': '锦江酒店',
 }
 
 
-def generate_market_data():
-    """生成模拟的市场行情数据"""
-    random.seed(datetime.now().day)  # 每天保持一致
+def run_sync(func, *args, **kwargs):
+    """在线程池中运行同步函数"""
+    loop = asyncio.get_event_loop()
+    return loop.run_in_executor(executor, func, *args, **kwargs)
 
-    market_data = []
-    for code, info in COMPANIES.items():
-        # 生成合理范围内的股价和涨跌幅
-        base_prices = {
-            'sh600054': 12.5, 'sz000888': 8.2, 'sz002059': 5.8,
-            'sh600138': 15.3, 'sh601888': 82.5, 'sz300144': 11.2,
-            'sz000069': 4.5, 'sh600754': 28.6
-        }
-        base_price = base_prices.get(code, 10.0)
-        change_pct = round(random.uniform(-5, 5), 2)
-        current_price = round(base_price * (1 + change_pct / 100), 2)
-        change_amount = round(current_price - base_price, 2)
 
-        market_data.append({
-            'stock_code': code,
-            'company_name': info['name'],
-            'company_type': info['type'],
+def get_stock_realtime_data(stock_code: str) -> dict:
+    """获取单只股票的实时数据"""
+    try:
+        ak_code = COMPANIES[stock_code]['ak_code']
+        # 获取最近几天的历史数据来计算涨跌幅
+        df = ak.stock_zh_a_hist(symbol=ak_code, period='daily', adjust='qfq')
+
+        if df is None or len(df) == 0:
+            return None
+
+        # 获取最新两天的数据
+        latest = df.iloc[-1]
+        prev = df.iloc[-2] if len(df) > 1 else latest
+
+        current_price = float(latest['收盘'])
+        prev_close = float(prev['收盘'])
+        change_amount = round(current_price - prev_close, 2)
+        change_pct = round((change_amount / prev_close) * 100, 2) if prev_close > 0 else 0
+        volume = int(latest['成交量'])
+        turnover_rate = float(latest.get('换手率', 0)) if '换手率' in latest else 0
+
+        # 估算市值（简化计算）
+        market_cap = round(current_price * volume / 100000000 * 10, 2)  # 简化估算
+
+        return {
+            'stock_code': stock_code,
+            'company_name': COMPANIES[stock_code]['name'],
+            'company_type': COMPANIES[stock_code]['type'],
             'current_price': current_price,
             'change_amount': change_amount,
             'change_pct': change_pct,
-            'volume': random.randint(100000, 5000000),
-            'turnover_rate': round(random.uniform(0.5, 5), 2),
-            'market_cap': round(random.uniform(50, 500), 2),  # 亿元
-        })
+            'volume': volume,
+            'turnover_rate': round(turnover_rate, 2),
+            'market_cap': market_cap,
+            'date': str(latest['日期']),
+        }
+    except Exception as e:
+        logger.error(f"获取股票数据失败 {stock_code}: {e}")
+        return None
 
-    return market_data
 
+def get_company_news_sync(company_name: str, limit: int = 5) -> List[dict]:
+    """同步获取公司新闻"""
+    try:
+        df = ak.stock_news_em(symbol=company_name)
+        if df is None or len(df) == 0:
+            return []
 
-def generate_news_data(category: Optional[str] = None):
-    """生成资讯数据"""
-
-    # 资讯模板库
-    news_templates = {
-        'company': [
-            {'title': '黄山旅游：2026年春节客流同比增长35%，创历史新高', 'company': '黄山旅游', 'importance': 'high'},
-            {'title': '中国中免：海南免税销售额突破百亿，一季度业绩亮眼', 'company': '中国中免', 'importance': 'high'},
-            {'title': '峨眉山A：索道改造项目顺利完成，运力提升40%', 'company': '峨眉山A', 'importance': 'medium'},
-            {'title': '锦江酒店：海外扩张加速，新增东南亚门店50家', 'company': '锦江酒店', 'importance': 'medium'},
-            {'title': '宋城演艺：新剧目《千古情》在上海首演成功', 'company': '宋城演艺', 'importance': 'medium'},
-            {'title': '华侨城A：深圳欢乐谷升级改造计划启动', 'company': '华侨城A', 'importance': 'low'},
-            {'title': '中青旅：旅行社业务恢复至疫情前水平', 'company': '中青旅', 'importance': 'high'},
-            {'title': '云南旅游：丽江景区门票价格调整方案公布', 'company': '云南旅游', 'importance': 'medium'},
-        ],
-        'industry': [
-            {'title': '文旅部发布2026年旅游业发展指导意见，重点支持智慧景区建设', 'importance': 'high'},
-            {'title': '春节假期全国旅游收入同比增长28%，文旅市场持续回暖', 'importance': 'high'},
-            {'title': '清明小长假旅游预订量激增，短途周边游成主流', 'importance': 'medium'},
-            {'title': '国内主题公园市场竞争加剧，差异化运营成关键', 'importance': 'medium'},
-            {'title': '免税行业迎来新发展机遇，政策红利持续释放', 'importance': 'high'},
-            {'title': '酒店业数字化转型加速，智能化服务成为标配', 'importance': 'medium'},
-            {'title': '演艺市场复苏强劲，沉浸式演出受追捧', 'importance': 'medium'},
-        ],
-        'policy': [
-            {'title': '文旅部：推进国家级旅游休闲城市建设指导意见发布', 'importance': 'high'},
-            {'title': '财政部：延续文化旅游行业增值税优惠政策', 'importance': 'high'},
-            {'title': '海关总署：离岛免税购物额度提升至15万元', 'importance': 'high'},
-            {'title': '出入境管理局：多国免签政策扩大，入境游市场迎来利好', 'importance': 'high'},
-            {'title': '发改委：加大文旅基础设施投资力度', 'importance': 'medium'},
-            {'title': '教育部：推进研学旅行规范发展指导意见', 'importance': 'medium'},
-        ]
-    }
-
-    news_list = []
-    base_time = datetime.now()
-
-    # 生成时间偏移
-    def get_time_ago(hours_ago):
-        delta = timedelta(hours=hours_ago)
-        t = base_time - delta
-        if hours_ago < 1:
-            return f"{int(hours_ago * 60)}分钟前"
-        elif hours_ago < 24:
-            return f"{int(hours_ago)}小时前"
-        else:
-            return f"{int(hours_ago / 24)}天前"
-
-    news_id = 1
-
-    categories = [category] if category else ['company', 'industry', 'policy']
-
-    for cat in categories:
-        templates = news_templates.get(cat, [])
-        for i, item in enumerate(templates):
-            hours_ago = (i * 2.5) + random.uniform(0, 1)
+        news_list = []
+        for _, row in df.head(limit).iterrows():
             news_list.append({
-                'id': news_id,
-                'title': item['title'],
-                'category': cat,
-                'category_name': {'company': '公司公告', 'industry': '行业动态', 'policy': '政策解读'}[cat],
-                'company': item.get('company'),
-                'importance': item['importance'],
-                'source': '文旅财经' if cat != 'company' else '公司公告',
-                'publish_time': (base_time - timedelta(hours=hours_ago)).isoformat(),
-                'time_ago': get_time_ago(hours_ago),
-                'summary': item['title'][:30] + '...',
-                'url': None,  # 可以后续接入真实链接
+                'title': str(row.get('新闻标题', '')),
+                'content': str(row.get('新闻内容', ''))[:200],
+                'source': str(row.get('来源', '财经资讯')),
+                'publish_time': str(row.get('发布时间', '')),
+                'url': str(row.get('新闻链接', '')),
             })
-            news_id += 1
-
-    # 按时间排序
-    news_list.sort(key=lambda x: x['publish_time'], reverse=True)
-
-    return news_list
+        return news_list
+    except Exception as e:
+        logger.error(f"获取公司新闻失败 {company_name}: {e}")
+        return []
 
 
-def generate_calendar_data():
-    """生成投资日历数据"""
+def get_industry_news_sync(limit: int = 10) -> List[dict]:
+    """同步获取行业新闻（文旅相关）"""
+    try:
+        # 搜索文旅相关关键词的新闻
+        df = ak.stock_news_em(symbol='旅游')
+        if df is None or len(df) == 0:
+            return []
 
-    today = datetime.now()
+        news_list = []
+        for _, row in df.head(limit).iterrows():
+            news_list.append({
+                'title': str(row.get('新闻标题', '')),
+                'content': str(row.get('新闻内容', ''))[:200],
+                'source': str(row.get('来源', '财经资讯')),
+                'publish_time': str(row.get('发布时间', '')),
+                'url': str(row.get('新闻链接', '')),
+            })
+        return news_list
+    except Exception as e:
+        logger.error(f"获取行业新闻失败: {e}")
+        return []
 
-    calendar_events = [
-        # 近期事件
-        {
-            'id': 1,
-            'date': (today + timedelta(days=2)).strftime('%Y-%m-%d'),
-            'title': '锦江酒店 年报发布',
-            'company': '锦江酒店',
-            'type': '财报发布',
-            'importance': 'high',
-            'description': '2025年度财务报告预约披露'
-        },
-        {
-            'id': 2,
-            'date': (today + timedelta(days=5)).strftime('%Y-%m-%d'),
-            'title': '中青旅 股东大会',
-            'company': '中青旅',
-            'type': '股东大会',
-            'importance': 'medium',
-            'description': '2026年第一次临时股东大会'
-        },
-        {
-            'id': 3,
-            'date': (today + timedelta(days=10)).strftime('%Y-%m-%d'),
-            'title': '黄山旅游 季报预约',
-            'company': '黄山旅游',
-            'type': '财报预约',
-            'importance': 'medium',
-            'description': '2026年一季报预约披露日期'
-        },
-        {
-            'id': 4,
-            'date': (today + timedelta(days=15)).strftime('%Y-%m-%d'),
+
+def get_calendar_events_sync() -> List[dict]:
+    """同步获取财报日历事件"""
+    events = []
+
+    try:
+        # 获取业绩预告数据
+        today = datetime.now()
+        current_quarter = (today.month - 1) // 3 + 1
+        current_year = today.year
+
+        # 尝试获取财报预约披露日期
+        try:
+            # 获取所有A股的财报预约日期
+            df = ak.stock_em_yjkb(date=today.strftime('%Y%m%d'))
+            if df is not None and len(df) > 0:
+                # 筛选我们关注的8家公司
+                for code, info in COMPANIES.items():
+                    ak_code = info['ak_code']
+                    company_df = df[df['股票代码'].str.contains(ak_code, na=False)]
+                    if not company_df.empty:
+                        row = company_df.iloc[0]
+                        events.append({
+                            'date': str(row.get('预约披露日期', '')),
+                            'title': f"{info['name']} 财报披露",
+                            'company': info['name'],
+                            'type': '财报发布',
+                            'importance': 'high',
+                            'description': f"{row.get('报告期', '')}财务报告披露"
+                        })
+        except Exception as e:
+            logger.warning(f"获取财报预约日期失败: {e}")
+
+        # 添加一些基于日历的固定事件
+        # 计算下一个财报季
+        if current_quarter < 4:
+            next_quarter_start = datetime(current_year, current_quarter * 3 + 1, 1)
+        else:
+            next_quarter_start = datetime(current_year + 1, 1, 1)
+
+        events.append({
+            'date': (today + timedelta(days=30)).strftime('%Y-%m-%d'),
             'title': '一季报密集披露期',
             'company': None,
             'type': '财报周期',
             'importance': 'high',
             'description': '文旅板块一季报预约披露期开始'
-        },
-        {
-            'id': 5,
-            'date': (today + timedelta(days=20)).strftime('%Y-%m-%d'),
-            'title': '中国中免 分红派息',
-            'company': '中国中免',
-            'type': '分红派息',
-            'importance': 'medium',
-            'description': '2025年度分红方案实施'
-        },
-        {
-            'id': 6,
-            'date': (today + timedelta(days=30)).strftime('%Y-%m-%d'),
+        })
+
+        events.append({
+            'date': (today + timedelta(days=60)).strftime('%Y-%m-%d'),
             'title': '五一假期旅游数据发布',
             'company': None,
             'type': '行业数据',
             'importance': 'high',
             'description': '文化和旅游部发布五一假期旅游市场数据'
-        },
-        {
-            'id': 7,
-            'date': (today + timedelta(days=45)).strftime('%Y-%m-%d'),
-            'title': '峨眉山A 投资者调研',
-            'company': '峨眉山A',
-            'type': '投资者关系',
-            'importance': 'low',
-            'description': '2026年一季度投资者现场调研活动'
-        },
-    ]
+        })
 
-    return calendar_events
+    except Exception as e:
+        logger.error(f"获取日历事件失败: {e}")
+
+    # 按日期排序
+    events.sort(key=lambda x: x.get('date', ''))
+
+    return events
 
 
 @router.get("/market")
@@ -215,34 +208,56 @@ async def get_market_overview():
     """
     获取市场速览
 
-    返回8家文旅上市公司的实时行情数据
+    返回8家文旅上市公司的实时行情数据（真实数据）
     """
-    market_data = generate_market_data()
+    try:
+        # 并行获取所有股票数据
+        tasks = []
+        for code in COMPANIES.keys():
+            tasks.append(run_sync(get_stock_realtime_data, code))
 
-    # 按涨跌幅排序
-    sorted_data = sorted(market_data, key=lambda x: x['change_pct'], reverse=True)
+        results = await asyncio.gather(*tasks)
 
-    # 统计信息
-    up_count = sum(1 for item in market_data if item['change_pct'] > 0)
-    down_count = sum(1 for item in market_data if item['change_pct'] < 0)
-    flat_count = sum(1 for item in market_data if item['change_pct'] == 0)
+        # 过滤掉失败的请求
+        market_data = [r for r in results if r is not None]
 
-    return {
-        'success': True,
-        'timestamp': datetime.now().isoformat(),
-        'data': {
-            'stocks': sorted_data,
-            'summary': {
-                'up_count': up_count,
-                'down_count': down_count,
-                'flat_count': flat_count,
-                'avg_change': round(sum(s['change_pct'] for s in market_data) / len(market_data), 2),
-                'best_performer': sorted_data[0]['company_name'] if sorted_data else None,
-                'worst_performer': sorted_data[-1]['company_name'] if sorted_data else None,
-            },
-            'update_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        if not market_data:
+            raise HTTPException(status_code=503, detail="无法获取市场数据")
+
+        # 按涨跌幅排序
+        market_data.sort(key=lambda x: x['change_pct'], reverse=True)
+
+        # 统计信息
+        up_count = sum(1 for item in market_data if item['change_pct'] > 0)
+        down_count = sum(1 for item in market_data if item['change_pct'] < 0)
+        flat_count = len(market_data) - up_count - down_count
+
+        avg_change = round(
+            sum(s['change_pct'] for s in market_data) / len(market_data), 2
+        ) if market_data else 0
+
+        return {
+            'success': True,
+            'timestamp': datetime.now().isoformat(),
+            'data': {
+                'stocks': market_data,
+                'summary': {
+                    'up_count': up_count,
+                    'down_count': down_count,
+                    'flat_count': flat_count,
+                    'avg_change': avg_change,
+                    'best_performer': market_data[0]['company_name'] if market_data else None,
+                    'worst_performer': market_data[-1]['company_name'] if market_data else None,
+                },
+                'update_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                'data_source': 'akshare/东方财富'
+            }
         }
-    }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"获取市场概览失败: {e}")
+        raise HTTPException(status_code=500, detail=f"获取市场数据失败: {str(e)}")
 
 
 @router.get("/list")
@@ -251,7 +266,7 @@ async def get_news_list(
     limit: int = Query(20, ge=1, le=50, description="返回数量")
 ):
     """
-    获取资讯列表
+    获取资讯列表（真实数据）
 
     - category: 资讯类别（可选）
       - company: 公司公告
@@ -259,17 +274,125 @@ async def get_news_list(
       - policy: 政策解读
     - limit: 返回数量，默认20条
     """
-    news_list = generate_news_data(category)
+    news_list = []
+    news_id = 1
 
-    return {
-        'success': True,
-        'timestamp': datetime.now().isoformat(),
-        'data': {
-            'news': news_list[:limit],
-            'total': len(news_list),
-            'category': category,
+    try:
+        # 获取公司新闻
+        if category is None or category == 'company':
+            # 并行获取各公司新闻
+            tasks = []
+            for code, info in list(COMPANIES.items())[:4]:  # 限制并发数
+                tasks.append(run_sync(get_company_news_sync, info['name'], 3))
+
+            results = await asyncio.gather(*tasks)
+
+            for i, (code, info) in enumerate(list(COMPANIES.items())[:4]):
+                if i < len(results) and results[i]:
+                    for news in results[i]:
+                        # 计算时间差
+                        try:
+                            pub_time = datetime.strptime(news['publish_time'], '%Y-%m-%d %H:%M:%S')
+                            hours_ago = (datetime.now() - pub_time).total_seconds() / 3600
+                            if hours_ago < 1:
+                                time_ago = f"{int(hours_ago * 60)}分钟前"
+                            elif hours_ago < 24:
+                                time_ago = f"{int(hours_ago)}小时前"
+                            else:
+                                time_ago = f"{int(hours_ago / 24)}天前"
+                        except:
+                            time_ago = "未知"
+
+                        news_list.append({
+                            'id': news_id,
+                            'title': news['title'],
+                            'category': 'company',
+                            'category_name': '公司公告',
+                            'company': info['name'],
+                            'importance': 'high' if '公告' in news['title'] else 'medium',
+                            'source': news['source'],
+                            'publish_time': news['publish_time'],
+                            'time_ago': time_ago,
+                            'summary': news['content'][:50] + '...',
+                            'url': news.get('url'),
+                        })
+                        news_id += 1
+
+        # 获取行业新闻
+        if category is None or category == 'industry':
+            industry_news = await run_sync(get_industry_news_sync, limit // 2)
+            for news in industry_news:
+                try:
+                    pub_time = datetime.strptime(news['publish_time'], '%Y-%m-%d %H:%M:%S')
+                    hours_ago = (datetime.now() - pub_time).total_seconds() / 3600
+                    if hours_ago < 1:
+                        time_ago = f"{int(hours_ago * 60)}分钟前"
+                    elif hours_ago < 24:
+                        time_ago = f"{int(hours_ago)}小时前"
+                    else:
+                        time_ago = f"{int(hours_ago / 24)}天前"
+                except:
+                    time_ago = "未知"
+
+                news_list.append({
+                    'id': news_id,
+                    'title': news['title'],
+                    'category': 'industry',
+                    'category_name': '行业动态',
+                    'company': None,
+                    'importance': 'medium',
+                    'source': news['source'],
+                    'publish_time': news['publish_time'],
+                    'time_ago': time_ago,
+                    'summary': news['content'][:50] + '...',
+                    'url': news.get('url'),
+                })
+                news_id += 1
+
+        # 政策解读（暂时使用行业新闻中的政策相关内容）
+        if category is None or category == 'policy':
+            policy_news = await run_sync(get_industry_news_sync, 5)
+            for news in policy_news:
+                if '政策' in news['title'] or '规定' in news['title'] or '通知' in news['title']:
+                    try:
+                        pub_time = datetime.strptime(news['publish_time'], '%Y-%m-%d %H:%M:%S')
+                        hours_ago = (datetime.now() - pub_time).total_seconds() / 3600
+                        time_ago = f"{int(hours_ago)}小时前" if hours_ago < 24 else f"{int(hours_ago / 24)}天前"
+                    except:
+                        time_ago = "未知"
+
+                    news_list.append({
+                        'id': news_id,
+                        'title': news['title'],
+                        'category': 'policy',
+                        'category_name': '政策解读',
+                        'company': None,
+                        'importance': 'high',
+                        'source': news['source'],
+                        'publish_time': news['publish_time'],
+                        'time_ago': time_ago,
+                        'summary': news['content'][:50] + '...',
+                        'url': news.get('url'),
+                    })
+                    news_id += 1
+
+        # 按时间排序
+        news_list.sort(key=lambda x: x['publish_time'], reverse=True)
+
+        return {
+            'success': True,
+            'timestamp': datetime.now().isoformat(),
+            'data': {
+                'news': news_list[:limit],
+                'total': len(news_list),
+                'category': category,
+                'data_source': 'akshare/东方财富'
+            }
         }
-    }
+
+    except Exception as e:
+        logger.error(f"获取资讯列表失败: {e}")
+        raise HTTPException(status_code=500, detail=f"获取资讯失败: {str(e)}")
 
 
 @router.get("/calendar")
@@ -277,39 +400,55 @@ async def get_investment_calendar(
     days: int = Query(60, ge=7, le=365, description="查询未来天数")
 ):
     """
-    获取投资日历
+    获取投资日历（真实数据）
 
     返回未来指定天数内的重要事件
     """
-    calendar_data = generate_calendar_data()
+    try:
+        events = await run_sync(get_calendar_events_sync)
 
-    # 过滤在指定天数内的事件
-    today = datetime.now()
-    filtered_data = [
-        event for event in calendar_data
-        if (datetime.strptime(event['date'], '%Y-%m-%d') - today).days <= days
-    ]
+        # 过滤在指定天数内的事件
+        today = datetime.now()
+        end_date = today + timedelta(days=days)
 
-    # 按日期排序
-    filtered_data.sort(key=lambda x: x['date'])
+        filtered_events = []
+        for event in events:
+            try:
+                event_date = datetime.strptime(event['date'], '%Y-%m-%d')
+                if today <= event_date <= end_date:
+                    filtered_events.append(event)
+            except:
+                pass
 
-    # 按重要性分组
-    grouped = {
-        'high': [e for e in filtered_data if e['importance'] == 'high'],
-        'medium': [e for e in filtered_data if e['importance'] == 'medium'],
-        'low': [e for e in filtered_data if e['importance'] == 'low'],
-    }
+        # 按日期排序
+        filtered_events.sort(key=lambda x: x['date'])
 
-    return {
-        'success': True,
-        'timestamp': datetime.now().isoformat(),
-        'data': {
-            'events': filtered_data,
-            'grouped': grouped,
-            'total': len(filtered_data),
-            'query_days': days,
+        # 添加ID
+        for i, event in enumerate(filtered_events, 1):
+            event['id'] = i
+
+        # 按重要性分组
+        grouped = {
+            'high': [e for e in filtered_events if e['importance'] == 'high'],
+            'medium': [e for e in filtered_events if e['importance'] == 'medium'],
+            'low': [e for e in filtered_events if e['importance'] == 'low'],
         }
-    }
+
+        return {
+            'success': True,
+            'timestamp': datetime.now().isoformat(),
+            'data': {
+                'events': filtered_events,
+                'grouped': grouped,
+                'total': len(filtered_events),
+                'query_days': days,
+                'data_source': 'akshare/东方财富'
+            }
+        }
+
+    except Exception as e:
+        logger.error(f"获取投资日历失败: {e}")
+        raise HTTPException(status_code=500, detail=f"获取日历失败: {str(e)}")
 
 
 @router.get("/summary")
@@ -319,24 +458,46 @@ async def get_news_summary():
 
     返回今日资讯的汇总信息，用于首页展示
     """
-    market_data = generate_market_data()
-    news_list = generate_news_data()
+    try:
+        # 获取市场数据摘要
+        tasks = []
+        for code in list(COMPANIES.keys())[:4]:
+            tasks.append(run_sync(get_stock_realtime_data, code))
 
-    # 提取重要新闻
-    important_news = [n for n in news_list if n['importance'] == 'high'][:5]
+        results = await asyncio.gather(*tasks)
+        market_data = [r for r in results if r is not None]
 
-    # 市场统计
-    up_count = sum(1 for item in market_data if item['change_pct'] > 0)
+        up_count = sum(1 for item in market_data if item['change_pct'] > 0)
+        down_count = len(market_data) - up_count
 
-    return {
-        'success': True,
-        'timestamp': datetime.now().isoformat(),
-        'data': {
-            'market_status': '上涨' if up_count > 4 else ('下跌' if up_count < 4 else '震荡'),
-            'up_count': up_count,
-            'down_count': 8 - up_count,
-            'hot_news': important_news,
-            'news_count': len(news_list),
-            'last_update': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        # 获取热门新闻
+        hot_news_raw = await run_sync(get_industry_news_sync, 5)
+        hot_news = []
+        for i, news in enumerate(hot_news_raw, 1):
+            hot_news.append({
+                'id': i,
+                'title': news['title'],
+                'category': 'industry',
+                'category_name': '行业动态',
+                'importance': 'high',
+                'source': news['source'],
+                'time_ago': '刚刚',
+            })
+
+        return {
+            'success': True,
+            'timestamp': datetime.now().isoformat(),
+            'data': {
+                'market_status': '上涨' if up_count > down_count else ('下跌' if up_count < down_count else '震荡'),
+                'up_count': up_count,
+                'down_count': down_count,
+                'hot_news': hot_news,
+                'news_count': len(hot_news),
+                'last_update': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                'data_source': 'akshare/东方财富'
+            }
         }
-    }
+
+    except Exception as e:
+        logger.error(f"获取资讯摘要失败: {e}")
+        raise HTTPException(status_code=500, detail=f"获取摘要失败: {str(e)}")

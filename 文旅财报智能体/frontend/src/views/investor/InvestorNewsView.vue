@@ -38,8 +38,17 @@ const newsList = ref<NewsItem[]>([])
 const calendarEvents = ref<CalendarEvent[]>([])
 const activeCategory = ref<NewsCategory | 'all'>('all')
 
-// 收藏的新闻ID（模拟）
-const starredNews = ref<Set<number>>(new Set())
+// 收藏的新闻ID（从localStorage持久化）
+const STORAGE_KEY = 'investor_news_starred'
+const loadStarredNews = (): Set<number> => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved ? new Set(JSON.parse(saved)) : new Set()
+  } catch {
+    return new Set()
+  }
+}
+const starredNews = ref<Set<number>>(loadStarredNews())
 
 // 资讯分类标签
 const categoryTabs = [
@@ -113,6 +122,8 @@ const toggleStar = (id: number) => {
   } else {
     starredNews.value.add(id)
   }
+  // 持久化到 localStorage
+  localStorage.setItem('starredNews', JSON.stringify([...starredNews.value]))
 }
 
 // 打开新闻链接
@@ -727,17 +738,17 @@ onMounted(async () => {
 
       .action-icon {
         font-size: 18px;
-        color: var(--text-placeholder);
+        color: #c0c4cc;
         cursor: pointer;
         transition: all 0.2s;
 
         &:hover {
-          color: var(--warning-color);
+          color: #e6a23c;
           transform: scale(1.1);
         }
 
         &.starred {
-          color: var(--warning-color);
+          color: #e6a23c !important;
         }
       }
     }

@@ -562,18 +562,7 @@ onMounted(async () => {
   }
 
   .news-list {
-    flex: none; // 不占用剩余空间
-    height: auto; // 自动高度
-  }
-
-    &::-webkit-scrollbar {
-      width: 4px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background: var(--border-light);
-      border-radius: 2px;
-    }
+    // 不需要单独滚动，跟随页面滚动
   }
 
   .news-item {

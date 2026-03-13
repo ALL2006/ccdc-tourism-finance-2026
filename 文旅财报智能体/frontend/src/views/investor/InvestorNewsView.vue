@@ -348,16 +348,13 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 .investor-news {
-  flex: 1;
+  flex: none; // 不占用剩余空间
   display: flex;
   flex-direction: column;
   gap: 20px;
   padding: 20px;
-  overflow-y: auto;
-
-  // 确保整体页面可滚动
-  height: auto;
-  min-height: 100%;
+  // 移除内部滚动，让父容器处理整体滚动
+}
 
   .page-header {
     display: flex;

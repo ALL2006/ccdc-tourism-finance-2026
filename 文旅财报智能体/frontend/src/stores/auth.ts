@@ -117,7 +117,7 @@ export const useAuthStore = defineStore('auth', () => {
   const canAccess = (route: string): boolean => {
     if (!user.value) return false
 
-    const role = user.value.role
+    const role: UserRole = user.value.role
 
     // 开发者拥有所有权限
     if (role === 'developer') return true

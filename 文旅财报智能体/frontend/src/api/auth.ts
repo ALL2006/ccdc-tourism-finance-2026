@@ -44,27 +44,24 @@ export const authApi = {
    * 登录
    */
   login: async (data: LoginRequest): Promise<LoginResponse> => {
-    const response = await apiClient.post('/auth/login', data)
-    return response as LoginResponse
+    return await apiClient.post('/auth/login', data) as any
   },
 
   /**
    * 验证Token
    */
   verify: async (token: string): Promise<VerifyResponse> => {
-    const response = await apiClient.get('/auth/verify', {
+    return await apiClient.get('/auth/verify', {
       headers: {
         Authorization: `Bearer ${token}`
       }
-    })
-    return response as VerifyResponse
+    }) as any
   },
 
   /**
    * 获取角色配置
    */
   getRoles: async (): Promise<RolesResponse> => {
-    const response = await apiClient.get('/auth/roles')
-    return response as RolesResponse
+    return await apiClient.get('/auth/roles') as any
   }
 }

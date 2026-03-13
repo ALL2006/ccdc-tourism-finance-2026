@@ -355,6 +355,10 @@ onMounted(async () => {
   padding: 20px;
   overflow-y: auto;
 
+  // 确保整体页面可滚动
+  height: auto;
+  min-height: 100%;
+
   .page-header {
     display: flex;
     justify-content: space-between;
@@ -518,8 +522,8 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: 1fr 380px;
   gap: 20px;
-  flex: 1;
-  min-height: 0;
+  flex: none; // 不占用剩余空间
+  height: auto; // 自动高度，允许内容撑开
 
   @media (max-width: 1024px) {
     grid-template-columns: 1fr;
@@ -530,14 +534,13 @@ onMounted(async () => {
 .news-section {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  height: auto; // 自动高度
 
   :deep(.el-card__body) {
-    flex: 1;
     display: flex;
     flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
+    height: auto; // 自动高度
+    overflow: visible; // 允许内容溢出
   }
 
   .news-tabs {
@@ -559,9 +562,9 @@ onMounted(async () => {
   }
 
   .news-list {
-    flex: 1;
-    overflow-y: auto;
-    padding-right: 8px;
+    flex: none; // 不占用剩余空间
+    height: auto; // 自动高度
+  }
 
     &::-webkit-scrollbar {
       width: 4px;

@@ -13,12 +13,20 @@ import pandas as pd
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import logging
+import time
 
 router = APIRouter(prefix="/news", tags=["News"])
 logger = logging.getLogger(__name__)
 
 # 线程池用于执行阻塞的 akshare 调用
 executor = ThreadPoolExecutor(max_workers=3)
+
+# 市值数据缓存（避免频繁请求）
+_market_cap_cache = {
+    'data': {},  # {stock_code: market_cap}
+    'timestamp': 0,
+    'ttl': 300  # 缓存5分钟
+}
 
 # 8家文旅上市公司信息
 COMPANIES = {
@@ -51,55 +59,73 @@ def run_sync(func, *args, **kwargs):
     return loop.run_in_executor(executor, func, *args, **kwargs)
 
 
-def get_all_stocks_realtime_data() -> List[dict]:
-    """批量获取所有文旅股票的实时数据（使用实时行情接口）"""
+def get_market_cap_from_api(stock_code: str) -> float:
+    """从API获取单只股票的市值（带缓存）"""
+    # 检查缓存是否有效
+    now = time.time()
+    if now - _market_cap_cache['timestamp'] < _market_cap_cache['ttl']:
+        if stock_code in _market_cap_cache['data']:
+            return _market_cap_cache['data'][stock_code]
+
     try:
-        # 使用实时行情接口，一次获取所有A股数据
-        df = ak.stock_zh_a_spot_em()
+        ak_code = COMPANIES[stock_code]['ak_code']
+        df = ak.stock_individual_info_em(symbol=ak_code)
 
-        if df is None or len(df) == 0:
-            return []
-
-        results = []
-        for code, info in COMPANIES.items():
-            ak_code = info['ak_code']
-            # 筛选对应股票
-            stock_df = df[df['代码'] == ak_code]
-
-            if stock_df.empty:
-                continue
-
-            row = stock_df.iloc[0]
-
-            current_price = float(row['最新价'])
-            change_pct = float(row['涨跌幅'])
-            change_amount = round(current_price * change_pct / 100, 2) if change_pct != 0 else 0
-            volume = int(row['成交量']) if pd.notna(row['成交量']) else 0
-            turnover_rate = float(row['换手率']) if pd.notna(row['换手率']) else 0
-
-            # 使用真实的总市值（单位：元，转换为亿元）
-            market_cap = float(row['总市值']) / 100000000 if pd.notna(row['总市值']) else 0
-
-            results.append({
-                'stock_code': code,
-                'company_name': info['name'],
-                'company_type': info['type'],
-                'current_price': current_price,
-                'change_amount': change_amount,
-                'change_pct': round(change_pct, 2),
-                'volume': volume,
-                'turnover_rate': round(turnover_rate, 2),
-                'market_cap': round(market_cap, 2),
-                'date': datetime.now().strftime('%Y-%m-%d'),
-            })
-
-        return results
+        if df is not None and len(df) > 0:
+            # 查找总市值行
+            market_cap_row = df[df['item'] == '总市值']
+            if not market_cap_row.empty:
+                market_cap = float(market_cap_row['value'].iloc[0]) / 100000000  # 转换为亿
+                # 更新缓存
+                _market_cap_cache['data'][stock_code] = round(market_cap, 2)
+                if _market_cap_cache['timestamp'] == 0:
+                    _market_cap_cache['timestamp'] = now
+                return round(market_cap, 2)
     except Exception as e:
-        logger.error(f"获取股票实时数据失败: {e}")
-        return []
+        logger.warning(f"获取市值失败 {stock_code}: {e}")
+
+    return 0
 
 
 def get_stock_realtime_data(stock_code: str) -> dict:
+    """获取单只股票的实时数据"""
+    try:
+        ak_code = COMPANIES[stock_code]['ak_code']
+        # 获取历史数据（包含当天）
+        df = ak.stock_zh_a_hist(symbol=ak_code, period='daily', adjust='qfq')
+
+        if df is None or len(df) == 0:
+            return None
+
+        # 获取最新两天的数据
+        latest = df.iloc[-1]
+        prev = df.iloc[-2] if len(df) > 1 else latest
+
+        current_price = float(latest['收盘'])
+        prev_close = float(prev['收盘'])
+        change_amount = round(current_price - prev_close, 2)
+        change_pct = round((change_amount / prev_close) * 100, 2) if prev_close > 0 else 0
+        volume = int(latest['成交量'])
+        turnover_rate = float(latest.get('换手率', 0)) if '换手率' in latest else 0
+
+        # 获取市值（使用缓存）
+        market_cap = get_market_cap_from_api(stock_code)
+
+        return {
+            'stock_code': stock_code,
+            'company_name': COMPANIES[stock_code]['name'],
+            'company_type': COMPANIES[stock_code]['type'],
+            'current_price': current_price,
+            'change_amount': change_amount,
+            'change_pct': change_pct,
+            'volume': volume,
+            'turnover_rate': round(turnover_rate, 2),
+            'market_cap': market_cap,
+            'date': str(latest['日期']),
+        }
+    except Exception as e:
+        logger.error(f"获取股票数据失败 {stock_code}: {e}")
+        return None
     """获取单只股票的实时数据（保留兼容性，内部使用批量接口）"""
     try:
         all_data = get_all_stocks_realtime_data()
@@ -273,8 +299,15 @@ async def get_market_overview():
     返回8家文旅上市公司的实时行情数据（真实数据）
     """
     try:
-        # 使用批量接口获取所有股票数据（效率更高）
-        market_data = await run_sync(get_all_stocks_realtime_data)
+        # 并行获取所有股票数据
+        tasks = []
+        for code in COMPANIES.keys():
+            tasks.append(run_sync(get_stock_realtime_data, code))
+
+        results = await asyncio.gather(*tasks)
+
+        # 过滤掉失败的请求
+        market_data = [r for r in results if r is not None]
 
         if not market_data:
             raise HTTPException(status_code=503, detail="无法获取市场数据")

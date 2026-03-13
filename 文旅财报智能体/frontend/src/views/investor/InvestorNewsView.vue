@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ElCard, ElEmpty } from 'element-plus'
-import { Newspaper } from '@element-plus/icons-vue'
+import { Notification } from '@element-plus/icons-vue'
 </script>
 
 <template>
   <div class="investor-news">
     <el-card class="coming-soon-card">
       <div class="coming-soon-content">
-        <el-icon :size="80" color="#667eea"><Newspaper /></el-icon>
+        <el-icon :size="80" color="#667eea"><Notification /></el-icon>
         <h2>实时资讯</h2>
         <p class="desc">正在开发中，敬请期待...</p>
         <p class="sub-desc">该模块将为您提供文旅行业最新资讯、政策动态、市场分析等实时信息</p>

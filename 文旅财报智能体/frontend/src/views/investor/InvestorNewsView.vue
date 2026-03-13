@@ -214,19 +214,32 @@ onMounted(async () => {
               <span class="stock-type">{{ stock.company_type }}</span>
             </div>
             <div class="stock-price">
-              <span class="price">{{ stock.current_price.toFixed(2) }}</span>
-              <span
-                class="change"
-                :style="{ color: getChangeColor(stock.change_pct) }"
-              >
-                <el-icon v-if="stock.change_pct > 0"><ArrowUp /></el-icon>
-                <el-icon v-else-if="stock.change_pct < 0"><ArrowDown /></el-icon>
-                <el-icon v-else><Minus /></el-icon>
-                {{ formatChange(stock.change_pct) }}
-              </span>
+              <div class="price-row">
+                <span class="price-label">股价</span>
+                <span class="price-value">{{ stock.current_price.toFixed(2) }} 元</span>
+              </div>
+              <div class="change-row">
+                <span class="change-label">涨跌</span>
+                <span
+                  class="change-value"
+                  :style="{ color: getChangeColor(stock.change_pct) }"
+                >
+                  <el-icon v-if="stock.change_pct > 0"><ArrowUp /></el-icon>
+                  <el-icon v-else-if="stock.change_pct < 0"><ArrowDown /></el-icon>
+                  <el-icon v-else><Minus /></el-icon>
+                  {{ formatChange(stock.change_pct) }}
+                </span>
+              </div>
             </div>
             <div class="stock-meta">
-              <span>成交量: {{ (stock.volume / 10000).toFixed(0) }}万</span>
+              <div class="meta-item">
+                <span class="meta-label">成交量</span>
+                <span class="meta-value">{{ (stock.volume / 10000).toFixed(0) }}万手</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">市值</span>
+                <span class="meta-value">{{ stock.market_cap ? stock.market_cap.toFixed(0) + '亿' : '--' }}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -483,17 +496,31 @@ onMounted(async () => {
 
     .stock-price {
       display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 8px;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.02);
+      border-radius: 8px;
 
-      .price {
-        font-size: 22px;
+      .price-row, .change-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .price-label, .change-label {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+
+      .price-value {
+        font-size: 20px;
         font-weight: 700;
         color: var(--text-primary);
       }
 
-      .change {
+      .change-value {
         display: flex;
         align-items: center;
         gap: 2px;
@@ -507,8 +534,29 @@ onMounted(async () => {
     }
 
     .stock-meta {
-      font-size: 12px;
-      color: var(--text-placeholder);
+      display: flex;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-light);
+
+      .meta-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+
+        .meta-label {
+          font-size: 11px;
+          color: var(--text-placeholder);
+          margin-bottom: 2px;
+        }
+
+        .meta-value {
+          font-size: 13px;
+          font-weight: 500;
+          color: var(--text-secondary);
+        }
+      }
     }
   }
 }

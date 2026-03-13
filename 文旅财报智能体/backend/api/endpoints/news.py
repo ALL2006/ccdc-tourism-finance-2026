@@ -51,42 +51,62 @@ def run_sync(func, *args, **kwargs):
     return loop.run_in_executor(executor, func, *args, **kwargs)
 
 
-def get_stock_realtime_data(stock_code: str) -> dict:
-    """获取单只股票的实时数据"""
+def get_all_stocks_realtime_data() -> List[dict]:
+    """批量获取所有文旅股票的实时数据（使用实时行情接口）"""
     try:
-        ak_code = COMPANIES[stock_code]['ak_code']
-        # 获取最近几天的历史数据来计算涨跌幅
-        df = ak.stock_zh_a_hist(symbol=ak_code, period='daily', adjust='qfq')
+        # 使用实时行情接口，一次获取所有A股数据
+        df = ak.stock_zh_a_spot_em()
 
         if df is None or len(df) == 0:
-            return None
+            return []
 
-        # 获取最新两天的数据
-        latest = df.iloc[-1]
-        prev = df.iloc[-2] if len(df) > 1 else latest
+        results = []
+        for code, info in COMPANIES.items():
+            ak_code = info['ak_code']
+            # 筛选对应股票
+            stock_df = df[df['代码'] == ak_code]
 
-        current_price = float(latest['收盘'])
-        prev_close = float(prev['收盘'])
-        change_amount = round(current_price - prev_close, 2)
-        change_pct = round((change_amount / prev_close) * 100, 2) if prev_close > 0 else 0
-        volume = int(latest['成交量'])
-        turnover_rate = float(latest.get('换手率', 0)) if '换手率' in latest else 0
+            if stock_df.empty:
+                continue
 
-        # 估算市值（简化计算）
-        market_cap = round(current_price * volume / 100000000 * 10, 2)  # 简化估算
+            row = stock_df.iloc[0]
 
-        return {
-            'stock_code': stock_code,
-            'company_name': COMPANIES[stock_code]['name'],
-            'company_type': COMPANIES[stock_code]['type'],
-            'current_price': current_price,
-            'change_amount': change_amount,
-            'change_pct': change_pct,
-            'volume': volume,
-            'turnover_rate': round(turnover_rate, 2),
-            'market_cap': market_cap,
-            'date': str(latest['日期']),
-        }
+            current_price = float(row['最新价'])
+            change_pct = float(row['涨跌幅'])
+            change_amount = round(current_price * change_pct / 100, 2) if change_pct != 0 else 0
+            volume = int(row['成交量']) if pd.notna(row['成交量']) else 0
+            turnover_rate = float(row['换手率']) if pd.notna(row['换手率']) else 0
+
+            # 使用真实的总市值（单位：元，转换为亿元）
+            market_cap = float(row['总市值']) / 100000000 if pd.notna(row['总市值']) else 0
+
+            results.append({
+                'stock_code': code,
+                'company_name': info['name'],
+                'company_type': info['type'],
+                'current_price': current_price,
+                'change_amount': change_amount,
+                'change_pct': round(change_pct, 2),
+                'volume': volume,
+                'turnover_rate': round(turnover_rate, 2),
+                'market_cap': round(market_cap, 2),
+                'date': datetime.now().strftime('%Y-%m-%d'),
+            })
+
+        return results
+    except Exception as e:
+        logger.error(f"获取股票实时数据失败: {e}")
+        return []
+
+
+def get_stock_realtime_data(stock_code: str) -> dict:
+    """获取单只股票的实时数据（保留兼容性，内部使用批量接口）"""
+    try:
+        all_data = get_all_stocks_realtime_data()
+        for stock in all_data:
+            if stock['stock_code'] == stock_code:
+                return stock
+        return None
     except Exception as e:
         logger.error(f"获取股票数据失败 {stock_code}: {e}")
         return None
@@ -253,15 +273,8 @@ async def get_market_overview():
     返回8家文旅上市公司的实时行情数据（真实数据）
     """
     try:
-        # 并行获取所有股票数据
-        tasks = []
-        for code in COMPANIES.keys():
-            tasks.append(run_sync(get_stock_realtime_data, code))
-
-        results = await asyncio.gather(*tasks)
-
-        # 过滤掉失败的请求
-        market_data = [r for r in results if r is not None]
+        # 使用批量接口获取所有股票数据（效率更高）
+        market_data = await run_sync(get_all_stocks_realtime_data)
 
         if not market_data:
             raise HTTPException(status_code=503, detail="无法获取市场数据")
@@ -278,6 +291,9 @@ async def get_market_overview():
             sum(s['change_pct'] for s in market_data) / len(market_data), 2
         ) if market_data else 0
 
+        # 获取数据日期
+        data_date = market_data[0]['date'] if market_data else datetime.now().strftime('%Y-%m-%d')
+
         return {
             'success': True,
             'timestamp': datetime.now().isoformat(),
@@ -292,6 +308,7 @@ async def get_market_overview():
                     'worst_performer': market_data[-1]['company_name'] if market_data else None,
                 },
                 'update_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                'data_date': data_date,
                 'data_source': 'akshare/东方财富'
             }
         }

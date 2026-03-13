@@ -33,6 +33,7 @@ export interface MarketOverview {
     worst_performer: string | null
   }
   update_time: string
+  data_date: string  // 股票数据日期
 }
 
 /** 资讯类别 */

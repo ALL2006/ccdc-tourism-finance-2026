@@ -32,6 +32,7 @@ const marketSummary = ref({
   worst_performer: ''
 })
 const updateTime = ref('')
+const dataDate = ref('')  // 股票数据日期
 
 const newsList = ref<NewsItem[]>([])
 const calendarEvents = ref<CalendarEvent[]>([])
@@ -129,6 +130,7 @@ const loadMarketData = async () => {
     marketData.value = data.stocks
     marketSummary.value = data.summary
     updateTime.value = data.update_time
+    dataDate.value = data.data_date || ''
   } catch (error) {
     console.error('加载市场数据失败:', error)
   } finally {
@@ -189,10 +191,13 @@ onMounted(async () => {
     <el-card class="section-card market-section">
       <template #header>
         <div class="section-header">
-          <span class="section-title">
-            <el-icon><TrendCharts /></el-icon>
-            市场速览
-          </span>
+          <div class="section-title-group">
+            <span class="section-title">
+              <el-icon><TrendCharts /></el-icon>
+              市场速览
+            </span>
+            <span v-if="dataDate" class="data-date">数据日期: {{ dataDate }}</span>
+          </div>
           <div class="market-summary">
             <el-tag type="danger" effect="plain">涨 {{ marketSummary.up_count }}</el-tag>
             <el-tag type="success" effect="plain">跌 {{ marketSummary.down_count }}</el-tag>
@@ -431,6 +436,20 @@ onMounted(async () => {
 
 // 市场速览
 .market-section {
+  .section-title-group {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    .data-date {
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--bg-secondary);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+  }
+
   .market-summary {
     display: flex;
     gap: 8px;

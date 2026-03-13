@@ -11,7 +11,8 @@ import {
   Clock,
   View,
   Star,
-  StarFilled
+  StarFilled,
+  Link
 } from '@element-plus/icons-vue'
 import { newsApi, type StockQuote, type NewsItem, type CalendarEvent, type NewsCategory } from '@/api/news'
 
@@ -110,6 +111,13 @@ const toggleStar = (id: number) => {
     starredNews.value.delete(id)
   } else {
     starredNews.value.add(id)
+  }
+}
+
+// 打开新闻链接
+const openNewsUrl = (item: NewsItem) => {
+  if (item.url) {
+    window.open(item.url, '_blank')
   }
 }
 
@@ -254,6 +262,8 @@ onMounted(async () => {
               v-for="item in filteredNews"
               :key="item.id"
               class="news-item"
+              :class="{ 'clickable': item.url }"
+              @click="openNewsUrl(item)"
             >
               <div class="news-main">
                 <div class="news-header">
@@ -267,7 +277,10 @@ onMounted(async () => {
                   <el-tag size="small" effect="plain">{{ item.category_name }}</el-tag>
                   <span v-if="item.company" class="news-company">{{ item.company }}</span>
                 </div>
-                <h3 class="news-title">{{ item.title }}</h3>
+                <h3 class="news-title">
+                  {{ item.title }}
+                  <el-icon v-if="item.url" class="link-icon"><Link /></el-icon>
+                </h3>
                 <div class="news-footer">
                   <span class="news-source">{{ item.source }}</span>
                   <span class="news-time">{{ item.time_ago }}</span>
@@ -277,7 +290,7 @@ onMounted(async () => {
                 <el-icon
                   class="action-icon"
                   :class="{ 'starred': starredNews.has(item.id) }"
-                  @click="toggleStar(item.id)"
+                  @click.stop="toggleStar(item.id)"
                 >
                   <StarFilled v-if="starredNews.has(item.id)" />
                   <Star v-else />
@@ -565,18 +578,30 @@ onMounted(async () => {
     justify-content: space-between;
     padding: 16px 0;
     border-bottom: 1px solid var(--border-lighter);
-    cursor: pointer;
+    cursor: default;
     transition: background 0.2s;
 
     &:last-child {
       border-bottom: none;
     }
 
-    &:hover {
-      background: var(--bg-secondary);
-      margin: 0 -12px;
-      padding: 16px 12px;
-      border-radius: 8px;
+    &.clickable {
+      cursor: pointer;
+
+      &:hover {
+        background: var(--bg-secondary);
+        margin: 0 -12px;
+        padding: 16px 12px;
+        border-radius: 8px;
+      }
+
+      .news-title {
+        color: var(--primary-color);
+
+        &:hover {
+          text-decoration: underline;
+        }
+      }
     }
 
     .news-main {
@@ -608,6 +633,14 @@ onMounted(async () => {
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+        transition: color 0.2s;
+
+        .link-icon {
+          margin-left: 6px;
+          font-size: 14px;
+          color: var(--primary-color);
+          vertical-align: middle;
+        }
       }
 
       .news-footer {

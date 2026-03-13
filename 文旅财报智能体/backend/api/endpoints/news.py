@@ -115,26 +115,68 @@ def get_company_news_sync(company_name: str, limit: int = 5) -> List[dict]:
 
 
 def get_industry_news_sync(limit: int = 10) -> List[dict]:
-    """同步获取行业新闻（文旅相关）"""
-    try:
-        # 搜索文旅相关关键词的新闻
-        df = ak.stock_news_em(symbol='旅游')
-        if df is None or len(df) == 0:
-            return []
+    """同步获取行业新闻（文旅相关）- 多渠道获取"""
+    # 文旅相关关键词列表
+    tourism_keywords = [
+        '旅游', '文旅', '景区', '酒店', '免税',
+        '度假', '旅行社', '出境游', '入境游', '研学',
+        '黄山', '峨眉山', '云南', '中免', '锦江',
+        '华侨城', '宋城', '中青旅', '众信'
+    ]
 
-        news_list = []
-        for _, row in df.head(limit).iterrows():
-            news_list.append({
-                'title': str(row.get('新闻标题', '')),
-                'content': str(row.get('新闻内容', ''))[:200],
-                'source': str(row.get('来源', '财经资讯')),
-                'publish_time': str(row.get('发布时间', '')),
-                'url': str(row.get('新闻链接', '')),
-            })
-        return news_list
+    news_list = []
+    seen_titles = set()  # 去重
+
+    # 方法1：使用旅游关键词搜索
+    try:
+        for keyword in ['旅游', '文旅', '免税']:
+            try:
+                df = ak.stock_news_em(symbol=keyword)
+                if df is not None and len(df) > 0:
+                    for _, row in df.head(10).iterrows():
+                        title = str(row.get('新闻标题', ''))
+                        # 关键词过滤：确保与文旅相关
+                        if any(kw in title for kw in tourism_keywords):
+                            if title not in seen_titles:
+                                seen_titles.add(title)
+                                news_list.append({
+                                    'title': title,
+                                    'content': str(row.get('新闻内容', ''))[:200],
+                                    'source': str(row.get('来源', '财经资讯')),
+                                    'publish_time': str(row.get('发布时间', '')),
+                                    'url': str(row.get('新闻链接', '')),
+                                })
+            except Exception:
+                continue
+            if len(news_list) >= limit:
+                break
     except Exception as e:
-        logger.error(f"获取行业新闻失败: {e}")
-        return []
+        logger.error(f"获取旅游新闻失败: {e}")
+
+    # 方法2：获取公司相关新闻（8家文旅公司）
+    if len(news_list) < limit:
+        company_keywords = ['黄山旅游', '峨眉山A', '云南旅游', '中青旅', '中国中免', '宋城演艺', '华侨城A', '锦江酒店']
+        for company in company_keywords:
+            try:
+                df = ak.stock_news_em(symbol=company)
+                if df is not None and len(df) > 0:
+                    for _, row in df.head(5).iterrows():
+                        title = str(row.get('新闻标题', ''))
+                        if title not in seen_titles:
+                            seen_titles.add(title)
+                            news_list.append({
+                                'title': title,
+                                'content': str(row.get('新闻内容', ''))[:200],
+                                'source': str(row.get('来源', '财经资讯')),
+                                'publish_time': str(row.get('发布时间', '')),
+                                'url': str(row.get('新闻链接', '')),
+                            })
+                if len(news_list) >= limit:
+                    break
+            except Exception:
+                continue
+
+    return news_list[:limit]
 
 
 def get_calendar_events_sync() -> List[dict]:

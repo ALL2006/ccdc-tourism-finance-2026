@@ -1,22 +1,27 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { TrendCharts, DataAnalysis, ChatDotRound } from '@element-plus/icons-vue'
+import { TrendCharts, Newspaper } from '@element-plus/icons-vue'
 import OnboardingTour from '@/components/OnboardingTour.vue'
 import { useOnboardingStore } from '@/stores/onboarding'
 
 const route = useRoute()
 const onboardingStore = useOnboardingStore()
 
-// 导航项配置 - 合并后3个模块
+// 导航项配置 - 2个模块（公司对比和智能问数已内嵌到投资概览）
 const navItems = [
   { path: '/investor/overview', title: '投资概览', icon: TrendCharts, tourKey: 'nav-overview' },
-  { path: '/investor/comparison', title: '公司对比', icon: DataAnalysis, tourKey: 'nav-comparison' },
-  { path: '/investor/chat', title: '智能问数', icon: ChatDotRound, tourKey: 'nav-chat' }
+  { path: '/investor/news', title: '实时资讯', icon: Newspaper, tourKey: 'nav-news' }
 ]
 
 // 判断当前激活的导航项
 const activeNav = computed(() => {
+  // 投资概览及其子功能都高亮投资概览
+  if (route.path.startsWith('/investor/overview') ||
+      route.path.startsWith('/investor/comparison') ||
+      route.path.startsWith('/investor/chat')) {
+    return '/investor/overview'
+  }
   return route.path
 })
 

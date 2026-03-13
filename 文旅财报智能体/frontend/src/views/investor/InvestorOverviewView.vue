@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { onMounted, computed, ref } from 'vue'
 import { ElRow, ElCol, ElCard, ElButton, ElStatistic, ElTabs, ElTabPane } from 'element-plus'
-import { TrendCharts, Star, Top, DataAnalysis, Grid, DataLine } from '@element-plus/icons-vue'
+import { TrendCharts, Star, Top, DataAnalysis, Grid, DataLine, ChatDotRound } from '@element-plus/icons-vue'
 import CompanyCardEnhanced from '@/components/CompanyCardEnhanced.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import ComparisonView from '@/components/ComparisonView.vue'
 import ComparisonTable from '@/components/ComparisonTable.vue'
 import ComparisonAIAnalysis from '@/components/ComparisonAIAnalysis.vue'
+import InvestorChatView from './InvestorChatView.vue'
 import { useInvestorStore } from '@/stores/investor'
 import { useOnboardingStore } from '@/stores/onboarding'
 
@@ -195,6 +196,18 @@ const startTour = () => {
               :error="investorStore.comparisonState.error"
             />
           </div>
+        </el-tab-pane>
+
+        <el-tab-pane name="chat">
+          <template #label>
+            <span class="tab-label">
+              <el-icon><ChatDotRound /></el-icon>
+              <span>智能问数</span>
+            </span>
+          </template>
+
+          <!-- 智能问数组件 -->
+          <InvestorChatView />
         </el-tab-pane>
       </el-tabs>
     </el-card>

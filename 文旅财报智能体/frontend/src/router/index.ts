@@ -6,7 +6,7 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     redirect: '/investor/overview'
   },
-  // 投资者模块 - 嵌套路由结构（合并后3个子模块）
+  // 投资者模块 - 嵌套路由结构
   {
     path: '/investor',
     component: () => import('@/layouts/InvestorLayout.vue'),
@@ -30,6 +30,12 @@ const routes: RouteRecordRaw[] = [
         name: 'InvestorChat',
         component: () => import('@/views/investor/InvestorChatView.vue'),
         meta: { title: '智能问数' }
+      },
+      {
+        path: 'news',
+        name: 'InvestorNews',
+        component: () => import('@/views/investor/InvestorNewsView.vue'),
+        meta: { title: '实时资讯' }
       }
     ]
   },

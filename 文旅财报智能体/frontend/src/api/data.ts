@@ -69,8 +69,8 @@ export interface Statistics {
     year: string
     count: number
   }>
-  type_distribution: Array<{
-    report_type: string
+  table_distribution: Array<{
+    table_name: string
     count: number
   }>
   chart_descriptions?: {
@@ -82,7 +82,7 @@ export interface Statistics {
       title: string
       description: string
     }
-    type_distribution: {
+    table_distribution: {
       title: string
       description: string
     }

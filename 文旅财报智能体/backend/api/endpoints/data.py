@@ -459,6 +459,7 @@ async def get_statistics():
     获取数据统计信息
 
     返回各类数据的统计图表所需数据，包含清晰的指标说明
+    面向管理员视角，展示完整的数据资产分布情况
     """
     try:
         import sqlite3
@@ -470,18 +471,77 @@ async def get_statistics():
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
-        # ========== 1. 各公司财务数据记录数 ==========
-        # 统计每个公司在核心财务数据表中的记录条数
-        cursor.execute("""
-            SELECT c.company_name, COUNT(fd.id) as record_count
-            FROM companies c
-            LEFT JOIN financial_data fd ON c.stock_code = fd.stock_code
-            GROUP BY c.stock_code
-            ORDER BY record_count DESC
-        """)
-        company_stats = [dict(row) for row in cursor.fetchall()]
+        # 所有数据表列表（按记录数展示用）
+        all_tables = [
+            "financial_data", "stock_prices", "quarterly_data",
+            "balance_sheet", "income_statement", "cash_flow_statement",
+            "financial_indicators", "dividend_history", "esg_data", "esg_benchmarks",
+            "conversations"
+        ]
 
-        # ========== 2. 各年度财务报告数量分布 ==========
+        # ========== 1. 各公司在所有表中的总记录数 ==========
+        # 统计每个公司在所有数据表中的记录总数
+        company_stats = []
+        cursor.execute("SELECT stock_code, company_name FROM companies")
+        companies = cursor.fetchall()
+
+        for company in companies:
+            total_count = 0
+            for table in all_tables:
+                if table in ["esg_benchmarks", "conversations"]:
+                    # 这些表可能没有 stock_code 字段，跳过
+                    continue
+                try:
+                    cursor.execute(
+                        f"SELECT COUNT(*) FROM {table} WHERE stock_code = ?",
+                        (company['stock_code'],)
+                    )
+                    total_count += cursor.fetchone()[0]
+                except:
+                    pass
+            company_stats.append({
+                'company_name': company['company_name'],
+                'record_count': total_count
+            })
+
+        # 按记录数降序排列
+        company_stats.sort(key=lambda x: x['record_count'], reverse=True)
+
+        # ========== 2. 各数据表记录数分布 ==========
+        # 统计每张表的记录数，让管理员了解数据资产构成
+        table_distribution = []
+        table_display_names = {
+            "financial_data": "核心财务数据",
+            "stock_prices": "股票行情",
+            "quarterly_data": "季度财务数据",
+            "balance_sheet": "资产负债表",
+            "income_statement": "利润表",
+            "cash_flow_statement": "现金流量表",
+            "financial_indicators": "财务指标",
+            "dividend_history": "分红历史",
+            "esg_data": "ESG数据",
+            "esg_benchmarks": "ESG基准",
+            "conversations": "对话记录"
+        }
+
+        for table in all_tables:
+            try:
+                cursor.execute(f"SELECT COUNT(*) FROM {table}")
+                count = cursor.fetchone()[0]
+                table_distribution.append({
+                    'table_name': table_display_names.get(table, table),
+                    'count': count
+                })
+            except:
+                table_distribution.append({
+                    'table_name': table_display_names.get(table, table),
+                    'count': 0
+                })
+
+        # 按记录数降序排列
+        table_distribution.sort(key=lambda x: x['count'], reverse=True)
+
+        # ========== 3. 各年度财务报告数量分布 ==========
         # 统计财务数据表中按报告日期年份分组的记录数量
         cursor.execute("""
             SELECT substr(report_date, 1, 4) as year, COUNT(*) as count
@@ -492,57 +552,25 @@ async def get_statistics():
         """)
         year_distribution = [dict(row) for row in cursor.fetchall()]
 
-        # ========== 3. 报告类型分布 ==========
-        # 统计不同类型财务报告的数量，并将类型代码转换为中文
-        # report_type: annual=年度报告, quarter/Q=季度报告
-        cursor.execute("""
-            SELECT report_type, COUNT(*) as count
-            FROM financial_data
-            GROUP BY report_type
-        """)
-        raw_type_distribution = [dict(row) for row in cursor.fetchall()]
-
-        # 报告类型中文映射
-        report_type_map = {
-            'annual': '年度报告',
-            'quarter': '季度报告',
-            'Q': '季度报告',
-            'semi-annual': '半年度报告',
-            '': '未分类'
-        }
-
-        # 转换并合并相同类型（如 Q 和 quarter 都是季度报告）
-        type_count = {}
-        for item in raw_type_distribution:
-            original_type = item['report_type'] or ''
-            # 统一映射到中文类型
-            cn_type = report_type_map.get(original_type, original_type or '未分类')
-            type_count[cn_type] = type_count.get(cn_type, 0) + item['count']
-
-        type_distribution = [
-            {'report_type': k, 'count': v}
-            for k, v in sorted(type_count.items(), key=lambda x: -x[1])
-        ]
-
         conn.close()
 
         return {
             "company_stats": company_stats,
+            "table_distribution": table_distribution,
             "year_distribution": year_distribution,
-            "type_distribution": type_distribution,
             # 添加图表说明
             "chart_descriptions": {
                 "company_stats": {
-                    "title": "各公司财务数据记录数",
-                    "description": "统计每个上市公司在核心财务数据表中的记录条数，包括年报、季报等所有财务报告数据"
+                    "title": "各公司数据记录数",
+                    "description": "统计每个公司在所有数据表中的记录总数，反映数据覆盖均衡度"
+                },
+                "table_distribution": {
+                    "title": "数据表记录分布",
+                    "description": "展示各数据表的记录数量，了解数据资产构成"
                 },
                 "year_distribution": {
-                    "title": "各年度财务报告数量",
-                    "description": "按报告年份统计财务数据记录的数量分布，反映数据的时间覆盖范围"
-                },
-                "type_distribution": {
-                    "title": "报告类型分布",
-                    "description": "按报告类型（年度报告/季度报告等）统计数据记录数量"
+                    "title": "财务报告年度分布",
+                    "description": "按年份统计财务报告数量，反映数据的时间覆盖范围"
                 }
             }
         }

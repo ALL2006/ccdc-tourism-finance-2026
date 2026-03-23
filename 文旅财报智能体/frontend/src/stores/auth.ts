@@ -104,6 +104,36 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // 游客登录
+  const guestLogin = async (): Promise<boolean> => {
+    loading.value = true
+    error.value = null
+
+    try {
+      const response = await apiClient.post('/auth/guest') as any
+
+      if (response.success && response.user && response.token) {
+        // 保存用户信息和token
+        user.value = response.user
+        token.value = response.token
+
+        // 持久化到localStorage
+        localStorage.setItem('auth_token', response.token)
+        localStorage.setItem('auth_user', JSON.stringify(response.user))
+
+        return true
+      } else {
+        error.value = response.message || '游客登录失败'
+        return false
+      }
+    } catch (e: any) {
+      error.value = e.response?.data?.message || '网络错误，请稍后重试'
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
   // 登出
   const logout = () => {
     user.value = null
@@ -153,6 +183,7 @@ export const useAuthStore = defineStore('auth', () => {
     // 方法
     init,
     login,
+    guestLogin,
     logout,
     canAccess,
     getDefaultRoute

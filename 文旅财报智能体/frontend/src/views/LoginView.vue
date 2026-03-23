@@ -14,6 +14,20 @@ const loginForm = ref({
   password: ''
 })
 
+// 测试账号列表
+const testAccounts = [
+  { role: '投资者', username: 'investor', password: 'investor123', icon: '📊' },
+  { role: '企业管理者', username: 'enterprise', password: 'enterprise123', icon: '🏢' },
+  { role: '监管机构', username: 'regulator', password: 'regulator123', icon: '🏛️' },
+  { role: '开发者', username: 'developer', password: 'developer123', icon: '💻' }
+]
+
+// 快速填充账号
+const fillAccount = (username: string, password: string) => {
+  loginForm.value.username = username
+  loginForm.value.password = password
+}
+
 // 处理登录
 const handleLogin = async () => {
   if (!loginForm.value.username || !loginForm.value.password) {
@@ -97,6 +111,26 @@ const goBack = () => {
           {{ authStore.loading ? '登录中...' : '登 录' }}
         </el-button>
       </form>
+
+      <!-- 测试账号 -->
+      <div class="test-accounts">
+        <div class="test-accounts-title">
+          <span>🧪</span>
+          <span>测试账号（点击快速填充）</span>
+        </div>
+        <div class="account-list">
+          <div
+            v-for="account in testAccounts"
+            :key="account.username"
+            class="account-item"
+            @click="fillAccount(account.username, account.password)"
+          >
+            <span class="account-icon">{{ account.icon }}</span>
+            <span class="account-role">{{ account.role }}</span>
+            <span class="account-info">{{ account.username }} / {{ account.password }}</span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -179,7 +213,7 @@ const goBack = () => {
   position: relative;
   z-index: 10;
   width: 100%;
-  max-width: 380px;
+  max-width: 420px;
   padding: 2.5rem;
   background: rgba(30, 41, 59, 0.85);
   backdrop-filter: blur(12px);
@@ -273,6 +307,62 @@ const goBack = () => {
 
     &:active {
       transform: translateY(0);
+    }
+  }
+}
+
+// 测试账号列表
+.test-accounts {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+  .test-accounts-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: #94a3b8;
+    margin-bottom: 0.75rem;
+  }
+
+  .account-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .account-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(59, 130, 246, 0.1);
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    .account-icon {
+      font-size: 1rem;
+    }
+
+    .account-role {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      min-width: 70px;
+    }
+
+    .account-info {
+      font-size: 0.75rem;
+      color: #64748b;
+      font-family: 'JetBrains Mono', monospace;
     }
   }
 }

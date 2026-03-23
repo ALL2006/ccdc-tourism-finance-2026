@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { DataAnalysis, ArrowRight, UserFilled } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { DataAnalysis, UserFilled, View } from '@element-plus/icons-vue'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const authStore = useAuthStore()
 
 // 核心亮点 - 只保留3个最重要的
 const highlights = [
@@ -22,6 +25,17 @@ const highlights = [
     description: '一键对比多家文旅企业，AI 生成洞察报告'
   }
 ]
+
+// 游客体验 - 直接进入
+const handleGuestAccess = async () => {
+  const success = await authStore.guestLogin()
+  if (success) {
+    ElMessage.success('欢迎体验文旅财报智能体！')
+    router.push('/investor/overview')
+  } else {
+    ElMessage.error(authStore.error || '进入失败，请稍后重试')
+  }
+}
 
 // 跳转到登录页
 const goToLogin = () => {
@@ -77,8 +91,11 @@ const goToLogin = () => {
         </p>
 
         <div class="hero-actions">
-          <el-button type="primary" size="large" :icon="ArrowRight" @click="goToLogin">
-            开始分析
+          <el-button type="primary" size="large" :icon="View" @click="handleGuestAccess" :loading="authStore.loading">
+            游客体验
+          </el-button>
+          <el-button size="large" :icon="UserFilled" @click="goToLogin">
+            账号登录
           </el-button>
         </div>
 
@@ -274,6 +291,8 @@ const goToLogin = () => {
   }
 
   .hero-actions {
+    display: flex;
+    gap: 1rem;
     margin-bottom: 3rem;
 
     :deep(.el-button) {

@@ -173,6 +173,38 @@ async def get_roles():
     }
 
 
+@router.post("/guest", response_model=LoginResponse)
+async def guest_login():
+    """
+    游客登录 - 以投资者身份自动登录，用于快速演示
+    """
+    # 使用投资者账号作为游客登录
+    user = USERS["investor"]
+
+    # 生成Token
+    token = f"token_{secrets.token_hex(32)}"
+
+    # 存储Token（24小时有效）
+    active_tokens[token] = {
+        "user_id": user["id"],
+        "username": user["username"],
+        "role": user["role"],
+        "role_name": user["role_name"],
+        "expires_at": time.time() + 24 * 60 * 60
+    }
+
+    return LoginResponse(
+        success=True,
+        user={
+            "id": user["id"],
+            "username": user["username"],
+            "role": user["role"],
+            "roleName": user["role_name"]
+        },
+        token=token
+    )
+
+
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(HTTPBearer())):
     """
     依赖项：获取当前登录用户
